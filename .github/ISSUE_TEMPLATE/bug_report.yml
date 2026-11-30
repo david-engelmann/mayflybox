@@ -12,7 +12,7 @@ body:
     attributes:
       label: "Mayfly version or commit SHA"
       description: Output of `mayfly --version` or the exact git commit SHA
-      placeholder: "mayfly 0.2.0"
+      placeholder: "mayfly 0.2.1"
     validations:
       required: true
   - type: input

@@ -6,7 +6,7 @@ Runs one command in a disposable directory with a scrubbed environment and the n
 
 Mayfly is a small Rust program that gives one task a disposable sandbox to run in. You hand it a root directory and a command. It builds a fresh namespace sandbox under that root from Linux namespaces and a prepared root filesystem, runs the command inside under its own init, prints a run report as JSON, and tears the whole sandbox down when the command ends.
 
-[![CI](https://github.com/david-engelmann/mayfly/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/mayfly/actions/workflows/ci.yml) [![Portability](https://github.com/david-engelmann/mayfly/actions/workflows/portability.yml/badge.svg)](https://github.com/david-engelmann/mayfly/actions/workflows/portability.yml) [![Release v0.2.0](https://img.shields.io/github/v/release/david-engelmann/mayfly)](https://github.com/david-engelmann/mayfly/releases/tag/v0.2.0) [![Linux x86_64 and aarch64](https://img.shields.io/badge/linux-x86__64%20%7C%20aarch64-8b5cf6.svg)](Cargo.toml) [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/david-engelmann/mayfly/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/mayfly/actions/workflows/ci.yml) [![Portability](https://github.com/david-engelmann/mayfly/actions/workflows/portability.yml/badge.svg)](https://github.com/david-engelmann/mayfly/actions/workflows/portability.yml) [![Release v0.2.1](https://img.shields.io/github/v/release/david-engelmann/mayfly)](https://github.com/david-engelmann/mayfly/releases/tag/v0.2.1) [![Linux x86_64 and aarch64](https://img.shields.io/badge/linux-x86__64%20%7C%20aarch64-8b5cf6.svg)](Cargo.toml) [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [Install](#install) | [Quickstart](#quickstart) | [Architecture](#architecture) | [Usage](#usage) | [Measurements](#measurements) | [Guides and examples](#guides-and-examples) | [Operator Guide](docs/GUIDE.md) | [Contributing](CONTRIBUTING.md) | [Contract](CONTRACT.md)
 
@@ -42,10 +42,10 @@ Mayfly is a small Rust program that gives one task a disposable sandbox to run i
 
 ## Install
 
-Install the `mayfly` CLI on Linux from the `v0.2.0` git tag with Cargo, download prebuilt Linux `x86_64` and `aarch64` binary archives from [the v0.2.0 GitHub Release](https://github.com/david-engelmann/mayfly/releases/tag/v0.2.0), or build from source with Cargo.
+Install the `mayfly` CLI on Linux from the `v0.2.1` git tag with Cargo, download prebuilt Linux `x86_64` and `aarch64` binary archives from [the v0.2.1 GitHub Release](https://github.com/david-engelmann/mayfly/releases/tag/v0.2.1), or build from source with Cargo.
 
 ```
-cargo install --git https://github.com/david-engelmann/mayfly.git --tag v0.2.0 --bin mayfly
+cargo install --git https://github.com/david-engelmann/mayfly.git --tag v0.2.1 --bin mayfly
 ```
 
 From a local checkout, install the binary onto your path.

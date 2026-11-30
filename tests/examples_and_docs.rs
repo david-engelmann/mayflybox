@@ -228,8 +228,8 @@ fn readme_install_avoids_third_party_bare_crate_and_links_guides() {
     assert_sanitized(&readme_path, &readme);
 
     for required in [
-        "cargo install --git https://github.com/david-engelmann/mayfly.git --tag v0.2.0 --bin mayfly",
-        "https://github.com/david-engelmann/mayfly/releases/tag/v0.2.0",
+        "cargo install --git https://github.com/david-engelmann/mayfly.git --tag v0.2.1 --bin mayfly",
+        "https://github.com/david-engelmann/mayfly/releases/tag/v0.2.1",
         "cargo install --path . --bin mayfly",
         "[docs/GUIDE.md](docs/GUIDE.md)",
         "[examples/quickstart.rs](examples/quickstart.rs)",
@@ -287,7 +287,7 @@ fn python_sandbox_walkthrough_runs_end_to_end() {
         output.status.code()
     );
     for needle in [
-        "1. mayfly 0.2.0",
+        "1. mayfly 0.2.1",
         "2. --timeout 0 refused at CLI parse (exit 2)",
         "3. missing --ro-bind source refused with harness_error (exit 125)",
     ] {
