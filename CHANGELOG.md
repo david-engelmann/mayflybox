@@ -2,6 +2,11 @@
 
 All notable changes to mayfly are recorded in this file.
 
+## 0.2.1 on 2026-11-30
+
+- Patch release raising the crate version from `0.2.0` to `0.2.1` across the manifest, the install instructions, the release badge, and the security support floor.
+- No sandbox behaviour, run report field, or contract obligation changes in this release. The record stands current, with `CONTRACT.md` holding obligations `MF-1` to `MF-17` and the README status section naming the same range.
+
 ## 0.2.0 on 2026-11-26
 
 - Dedicated `tmpfs` with mode `01777` mounted at `/tmp` inside every prepared sandbox root so scratch files under `/tmp` stay private to the namespace and vanish on exit under `MF-14`.
