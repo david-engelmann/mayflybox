@@ -42,7 +42,7 @@ Mayfly is a small Rust program that gives one task a disposable sandbox to run i
 
 ## Run it
 
-Mayfly runs on Linux only. From a fresh clone on a Linux host that permits unprivileged user namespaces, the bundled example builds the mayfly helper and then resolves the backend, checks that two bad run specs are refused before any sandbox directory is made, and runs one task in a real namespace sandbox that it tears down afterwards. It needs a Rust toolchain, and the first build fetches the crate dependencies. Inside a Docker container the run needs `--privileged`, because the default container profile refuses the user namespace, and the example then prints a host restriction line in place of line 4.
+The sandbox itself runs on Linux only. On macOS and Windows the run spec and pre-prepare checks still run, and the example says so on line 4. From a fresh clone on a Linux host that permits unprivileged user namespaces, the bundled example builds the mayfly helper and then resolves the backend, checks that two bad run specs are refused before any sandbox directory is made, and runs one task in a real namespace sandbox that it tears down afterwards. It needs a Rust toolchain, and the first build fetches the crate dependencies. Inside a Docker container the run needs `--privileged`, because the default container profile refuses the user namespace, and the example then prints a host restriction line in place of line 4.
 
 ```
 git clone https://github.com/david-engelmann/mayflybox.git
@@ -58,7 +58,7 @@ cargo run -q --example quickstart
 4. Linux namespace sandbox ran and incinerated cleanly
 ```
 
-The output is the same on every run.
+This is the output of a successful Linux run, and it is the same on every such run. A host that restricts user namespaces, or a host that is not Linux, prints a different line 4.
 
 ## Scope and boundaries
 
@@ -67,8 +67,10 @@ The output is the same on every run.
 | Run one command in a fresh namespace sandbox under a root you name, under its own init | Use a hypervisor, a micro-VM, or a GPU |
 | Scrub the environment, passing only the variables named with `--allow-env` | Decide whether a command may run, which is the portcullis question |
 | Give the task a network namespace with only the loopback, unless `--net` shares the host network | Hold or release credentials, which is the deadbolt question |
-| Mirror the task exit code and print a run report as JSON | Run on macOS or Windows |
-| Remove the sandbox directory when the command ends, with the next run under the same root sweeping away any it left | Let the task write to the host system directories, which it sees through read only binds |
+| Mirror the task exit code and print a run report as JSON | Run the sandbox on macOS or Windows, where only the run spec and pre-prepare checks run |
+| Remove the sandbox directory when the command ends, with the next run under the same root sweeping identifiable orphans once their processes are confirmed dead | Let the task write to the host system directories, which it sees through read only binds |
+
+If both the supervisor and the janitor die before the run records its provenance, an empty `run-<id>` directory can stay behind and needs manual removal, as `MF-12` notes.
 
 ## Related repos
 

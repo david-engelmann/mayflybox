@@ -179,7 +179,7 @@ impl Timings {
 pub enum Outcome {
     /// The task ran, and its exit code or signal is in the report.
     Task,
-    /// Mayfly could not run the task, and the error field says why.
+    /// The harness failed, before or after the task started, and the error field says why.
     HarnessError,
 }
 

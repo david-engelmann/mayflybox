@@ -489,7 +489,9 @@ pub fn assemble_root_with(rootfs: &Path, mounts: &MountFn) -> Result<bool, Strin
     assemble_root_with_binds(rootfs, &[], mounts, &adapt)
 }
 
-/// Build the prepared root under the root filesystem path, with no read-only binds.
+/// Build the prepared root under the root filesystem path, with no caller-granted
+/// read-only binds. The host system directories are still bind mounted and remounted
+/// read-only.
 pub fn assemble_root(rootfs: &Path) -> Result<bool, String> {
     assemble_root_os(rootfs, &[])
 }
