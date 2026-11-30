@@ -28,7 +28,9 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+/// How long the janitor keeps retrying removal of a sandbox directory, in seconds.
 pub const RETRY_SECONDS: f64 = 30.0;
+/// How long the janitor watches for a dying init recreating its tree, in seconds.
 pub const WATCH_SECONDS: f64 = 5.0;
 
 /// Read the per run token the runner wrote to standard input.

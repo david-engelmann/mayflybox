@@ -68,6 +68,7 @@ fn is_main_thread() -> bool {
 }
 
 impl SignalGuard {
+    /// Install SIGINT and SIGTERM handlers that record the first signal, on the main thread only.
     pub fn install() -> SignalGuard {
         let mut guard = SignalGuard {
             installed: false,
@@ -104,10 +105,12 @@ impl SignalGuard {
         guard
     }
 
+    /// Whether a signal arrived since the install.
     pub fn interrupted(&self) -> bool {
         self.installed && SIGNAL_PUBLISHED.load(Ordering::Acquire)
     }
 
+    /// The first signal that arrived, if one did.
     pub fn first(&self) -> Option<i32> {
         if self.interrupted() {
             Some(SIGNAL_FIRST.load(Ordering::Acquire))
@@ -116,6 +119,7 @@ impl SignalGuard {
         }
     }
 
+    /// The instant the first signal arrived, if one did.
     pub fn first_time(&self) -> Option<f64> {
         if self.interrupted() {
             Some(f64::from_bits(SIGNAL_FIRST_TIME.load(Ordering::Acquire)))

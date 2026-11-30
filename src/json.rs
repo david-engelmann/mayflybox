@@ -37,15 +37,23 @@ pub(crate) fn opt_float(value: Option<f64>) -> JsonValue {
 /// non-ascii text escaped the way Python escapes it.
 #[derive(Debug, Clone)]
 pub enum JsonValue {
+    /// The JSON null.
     Null,
+    /// A JSON boolean.
     Bool(bool),
+    /// A JSON integer.
     Int(i64),
+    /// A JSON number with a fraction.
     Float(f64),
+    /// A JSON string.
     Str(String),
+    /// A JSON array.
     List(Vec<JsonValue>),
+    /// A JSON object, its entries in insertion order.
     Object(Vec<(String, JsonValue)>),
 }
 
+/// Render the value as JSON with two space indentation, the way the report prints.
 pub fn dump_pretty(value: &JsonValue) -> String {
     let mut out = String::new();
     write_value(value, 0, &mut out);
