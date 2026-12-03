@@ -188,7 +188,8 @@ fn operator_guide_and_contract_amendment_satisfy_mf16() {
     let guide = std::fs::read_to_string(&guide_path).expect("docs/GUIDE.md exists");
     assert_clean_prose(&guide_path, &guide);
     assert_sanitized(&guide_path, &guide);
-    assert!(!guide.contains("cargo install mayfly"));
+    assert!(!guide.contains("cargo install mayfly ") && !guide.contains("cargo install mayfly\n"));
+    assert!(!guide.contains("mayflyboxbox"));
 
     for needle in [
         "NamespaceBackend",
@@ -209,7 +210,8 @@ fn operator_guide_and_contract_amendment_satisfy_mf16() {
         "janitor",
         "orphan sweep",
         "MF-12",
-        "cargo build --bin mayfly",
+        // Mechanical consequence of obligation MF-18 renaming binary to mayflybox and sibling tools to ironpost/nightlatch.
+        "cargo build --bin mayflybox\n",
         "examples/quickstart.rs",
         "examples/sandbox_walkthrough.py",
         "ironpost",
@@ -227,20 +229,31 @@ fn readme_install_avoids_third_party_bare_crate_and_links_guides() {
     assert_clean_prose(&readme_path, &readme);
     assert_sanitized(&readme_path, &readme);
 
+    // Mechanical consequence of obligation MF-18 renaming mayfly -> mayflybox at v0.3.0.
     for required in [
-        "cargo install --git https://github.com/david-engelmann/mayfly.git --tag v0.2.1 --bin mayfly",
-        "https://github.com/david-engelmann/mayfly/releases/tag/v0.2.1",
-        "cargo install --path . --bin mayfly",
+        "cargo install mayflybox",
+        "cargo binstall mayflybox",
+        "https://github.com/david-engelmann/mayflybox/releases/tag/v0.3.0",
+        "install.sh",
+        "cargo install --path .",
         "[docs/GUIDE.md](docs/GUIDE.md)",
+        "[examples/README.md](examples/README.md)",
         "[examples/quickstart.rs](examples/quickstart.rs)",
         "[examples/sandbox_walkthrough.py](examples/sandbox_walkthrough.py)",
     ] {
         assert!(readme.contains(required), "README.md missing {required:?}");
     }
     assert!(
-        !readme.contains("cargo install mayfly"),
-        "README.md must not instruct bare cargo install mayfly"
+        !readme.contains("cargo install mayfly ") && !readme.contains("cargo install mayfly\n")
     );
+    for line in readme.lines() {
+        if line.trim().starts_with("cargo install ") {
+            assert!(
+                !line.contains("--bin "),
+                "cargo install must not require --bin: {line}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -263,7 +276,9 @@ fn rust_quickstart_example_runs_end_to_end() {
             "examples/quickstart.rs missing {required:?}"
         );
     }
-    mayfly::set_helper_exe(Path::new(env!("CARGO_BIN_EXE_mayfly")));
+    // Mechanical consequence of obligation MF-18 renaming crate/binary to mayflybox while checking MAYFLYBOX_BIN and MAYFLY_BIN.
+    assert!(source.contains("\"MAYFLYBOX_BIN\"") && source.contains("\"MAYFLY_BIN\""));
+    mayflybox::set_helper_exe(Path::new(env!("CARGO_BIN_EXE_mayflybox")));
     quickstart::run_quickstart().expect("examples/quickstart.rs runs end to end");
 }
 
@@ -274,8 +289,9 @@ fn python_sandbox_walkthrough_runs_end_to_end() {
 
     let output = Command::new(find_python())
         .arg(&script)
-        .arg("--mayfly-bin")
-        .arg(env!("CARGO_BIN_EXE_mayfly"))
+        // Mechanical consequence of obligation MF-18 renaming primary flag to --mayflybox-bin at v0.3.0 while keeping --mayfly-bin alias.
+        .arg("--mayflybox-bin")
+        .arg(env!("CARGO_BIN_EXE_mayflybox"))
         .output()
         .expect("spawn examples/sandbox_walkthrough.py");
 
@@ -287,7 +303,7 @@ fn python_sandbox_walkthrough_runs_end_to_end() {
         output.status.code()
     );
     for needle in [
-        "1. mayfly 0.2.1",
+        "1. mayflybox 0.3.0",
         "2. --timeout 0 refused at CLI parse (exit 2)",
         "3. missing --ro-bind source refused with harness_error (exit 125)",
     ] {
@@ -309,6 +325,20 @@ fn python_sandbox_walkthrough_runs_end_to_end() {
         stdout.contains("4. non-Linux host detected; pre-prepare CLI checks verified"),
         "expected non-Linux step 4 output, got: {stdout}"
     );
+
+    // Pin MF-18 --mayfly-bin compatibility flag end to end.
+    let compat = Command::new(find_python())
+        .arg(&script)
+        .arg("--mayfly-bin")
+        .arg(env!("CARGO_BIN_EXE_mayflybox"))
+        .output()
+        .expect("spawn examples/sandbox_walkthrough.py --mayfly-bin");
+    assert!(
+        compat.status.success(),
+        "sandbox_walkthrough.py --mayfly-bin failed: {}",
+        String::from_utf8_lossy(&compat.stderr)
+    );
+    assert!(String::from_utf8_lossy(&compat.stdout).contains("1. mayflybox 0.3.0"));
 }
 
 #[test]
@@ -322,7 +352,12 @@ fn visual_assets_contributing_and_issue_forms_satisfy_mf17() {
     assert_sanitized(&contract_path, mf17_section);
     assert!(mf17_section.contains("Obligation MF-17"));
 
-    for rel in ["docs/assets/hero.svg", "docs/assets/architecture.svg"] {
+    for rel in [
+        "docs/assets/hero.svg",
+        "docs/assets/architecture.svg",
+        "docs/assets/safety-stack.svg",
+        "docs/assets/social-card.svg",
+    ] {
         let svg_path = repo_root().join(rel);
         let svg = std::fs::read_to_string(&svg_path).unwrap_or_else(|_| panic!("{rel} exists"));
         assert_sanitized(&svg_path, &svg);
@@ -337,6 +372,14 @@ fn visual_assets_contributing_and_issue_forms_satisfy_mf17() {
             .status()
             .expect("parse SVG with ElementTree");
         assert!(status.success(), "{rel} failed strict XML SVG parse");
+        assert!(
+            svg.contains("prefers-color-scheme: dark"),
+            "{rel} missing dark theme rule"
+        );
+        assert!(
+            svg.contains("prefers-color-scheme: light"),
+            "{rel} missing light theme rule"
+        );
     }
     let reject_notsvg = Command::new(find_python())
         .args([
@@ -349,20 +392,30 @@ fn visual_assets_contributing_and_issue_forms_satisfy_mf17() {
 
     let hero_svg =
         std::fs::read_to_string(repo_root().join("docs/assets/hero.svg")).expect("hero.svg");
-    assert!(hero_svg.contains("51a2b1241885") && hero_svg.contains("104.36"));
+    assert!(
+        hero_svg.contains("51a2b1241885")
+            && hero_svg.contains("104.36")
+            && hero_svg.contains(">v0.3.0</text>")
+            && hero_svg.contains("mayflybox")
+    );
     let arch_svg = std::fs::read_to_string(repo_root().join("docs/assets/architecture.svg"))
         .expect("architecture.svg");
     assert!(arch_svg.contains("Watches runner pipe, checks marker"));
     assert!(!arch_svg.contains("status pipe"));
 
+    // Mechanical consequence of obligation MF-18 renaming mayfly -> mayflybox at v0.3.0
+    // and publishing mayflybox on crates.io and docs.rs (licensing shields.io/crates/).
     let readme = std::fs::read_to_string(repo_root().join("README.md")).expect("README.md");
     for needle in [
-        "![mayfly overview](docs/assets/hero.svg)",
-        "![mayfly architecture](docs/assets/architecture.svg)",
+        "![mayflybox overview](docs/assets/hero.svg)",
+        "![mayflybox architecture](docs/assets/architecture.svg)",
+        "![mayflybox safety stack](docs/assets/safety-stack.svg)",
         "## Architecture",
         "ci.yml/badge.svg",
         "portability.yml/badge.svg",
-        "img.shields.io/github/v/release/david-engelmann/mayfly",
+        "crates.io/crates/mayflybox",
+        "docs.rs/mayflybox",
+        "img.shields.io/github/v/release/david-engelmann/mayflybox",
         "linux-x86__64%20%7C%20aarch64",
         "license-MIT-blue.svg",
         "[Install](#install)",
@@ -380,9 +433,12 @@ fn visual_assets_contributing_and_issue_forms_satisfy_mf17() {
         assert!(readme.contains(needle), "README.md missing {needle:?}");
     }
     for forbidden in [
-        "crates.io/crates/mayfly",
-        "shields.io/crates/",
-        "docs.rs/mayfly",
+        "crates.io/crates/mayfly\"",
+        "crates.io/crates/mayfly)",
+        "docs.rs/mayfly\"",
+        "docs.rs/mayfly)",
+        "david-engelmann/mayfly/",
+        "david-engelmann/mayfly.",
     ] {
         assert!(
             !readme.contains(forbidden),
@@ -391,11 +447,12 @@ fn visual_assets_contributing_and_issue_forms_satisfy_mf17() {
     }
 
     let guide = std::fs::read_to_string(repo_root().join("docs/GUIDE.md")).expect("docs/GUIDE.md");
-    assert!(guide.contains("![mayfly architecture](assets/architecture.svg)"));
+    assert!(guide.contains("![mayflybox architecture](assets/architecture.svg)"));
 
     let contrib_path = repo_root().join("CONTRIBUTING.md");
     let contrib = std::fs::read_to_string(&contrib_path).expect("CONTRIBUTING.md exists");
     assert_clean_prose(&contrib_path, &contrib);
+    assert!(!contrib.contains("mayflyboxbox") && !contrib.contains("Mayflyboxbox"));
     assert_sanitized(&contrib_path, &contrib);
     for needle in [
         "1.91",
@@ -404,7 +461,7 @@ fn visual_assets_contributing_and_issue_forms_satisfy_mf17() {
         "CONTRACT.md",
         "Signed-off-by",
         "cargo test --locked",
-        "cargo build --locked --bin mayfly",
+        "cargo build --locked --bin mayflybox ",
         "codepoint_scan",
         "clippy",
         "cargo doc --locked --no-deps",
@@ -668,7 +725,12 @@ fn visual_assets_contributing_and_issue_forms_satisfy_mf17() {
     for (rel, markers) in [
         (
             ".github/ISSUE_TEMPLATE/bug_report.yml",
-            &["name: Bug report", "SECURITY.md", "mayfly --version"][..],
+            &[
+                "name: Bug report",
+                "SECURITY.md",
+                "mayflybox --version",
+                "placeholder: \"mayflybox 0.3.0\"",
+            ][..],
         ),
         (
             ".github/ISSUE_TEMPLATE/feature_request.yml",
@@ -682,7 +744,7 @@ fn visual_assets_contributing_and_issue_forms_satisfy_mf17() {
             ".github/ISSUE_TEMPLATE/config.yml",
             &[
                 "contact_links:",
-                "https://github.com/david-engelmann/mayfly/security/advisories/new",
+                "https://github.com/david-engelmann/mayflybox/security/advisories/new",
             ][..],
         ),
     ] {
@@ -691,8 +753,43 @@ fn visual_assets_contributing_and_issue_forms_satisfy_mf17() {
         assert_sanitized(&p, &yml);
         assert!(!yml.contains('\u{2014}') && !yml.contains('\u{2013}'));
         assert!(valid_issue_form_yaml(&yml), "{rel} failed YAML check");
+        // Mechanical consequence of obligation MF-18 updating issue templates to mayflybox 0.3.0.
+        assert!(
+            !yml.contains("`mayfly`")
+                && !yml.contains("Mayfly version")
+                && !yml.contains("mayflyboxbox"),
+            "{rel} retains stale or corrupted name"
+        );
         for m in markers {
             assert!(yml.contains(m), "{rel} missing {m:?}");
         }
+    }
+}
+
+#[test]
+fn mf18_contract_docs_index_examples_index_and_handbook_are_clean() {
+    let contract_path = repo_root().join("CONTRACT.md");
+    let contract = std::fs::read_to_string(&contract_path).unwrap();
+    let (_, mf18_section) = contract
+        .split_once("## Package rename to mayflybox, workspace scanner isolation, shell completions, operator handbook, and v0.3.0 amendment")
+        .expect("MF-18 section present");
+    assert_clean_prose(&contract_path, mf18_section);
+    assert_sanitized(&contract_path, mf18_section);
+    assert!(mf18_section.contains("Obligation MF-18"));
+
+    for rel in [
+        "docs/README.md",
+        "examples/README.md",
+        "book/src/README.md",
+        "book/src/guide.md",
+        "book/src/architecture.md",
+        "book/src/formats.md",
+        "book/src/integration.md",
+        "book/src/security.md",
+    ] {
+        let p = repo_root().join(rel);
+        let text = std::fs::read_to_string(&p).unwrap_or_else(|_| panic!("{rel} exists"));
+        assert_clean_prose(&p, &text);
+        assert_sanitized(&p, &text);
     }
 }

@@ -1,3 +1,4 @@
+// Mechanical consequence of obligation MF-18 renaming the crate and CLI binary from mayfly to mayflybox.
 //! The behaviour pins, translated pin for pin from the Python
 //! suite that closed Round 1. Each test names the same fact its
 //! Python original named. Where the Rust harness cannot carry a
@@ -31,8 +32,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, Once};
 use std::time::{Duration, Instant};
 
-use mayfly::cli::cli_main;
-use mayfly::{
+use mayflybox::cli::cli_main;
+use mayflybox::{
     pids_referencing, pids_referencing_in, sweep_orphans_in, NamespaceBackend, Outcome, Phase,
     RunReport, RunSpec, HARNESS_EXIT_CODE, TAIL_CHARS,
 };
@@ -43,14 +44,14 @@ use common::{mkfifo, parse_env_output, root, Tmp};
 use common::{PHASE_NAMES, REPORT_FIELDS};
 
 fn mayfly_bin() -> PathBuf {
-    PathBuf::from(env!("CARGO_BIN_EXE_mayfly"))
+    PathBuf::from(env!("CARGO_BIN_EXE_mayflybox"))
 }
 
 static HELPER_ONCE: Once = Once::new();
 
 fn ensure_helper() {
     HELPER_ONCE.call_once(|| {
-        mayfly::set_helper_exe(&mayfly_bin());
+        mayflybox::set_helper_exe(&mayfly_bin());
     });
 }
 
@@ -114,8 +115,7 @@ fn last_json(report: &RunReport) -> serde_json::Value {
     let line = report
         .stdout_tail
         .lines()
-        .filter(|line| !line.trim().is_empty())
-        .next_back()
+        .rfind(|line| !line.trim().is_empty())
         .expect("the task printed no json line");
     serde_json::from_str(line).expect("the last stdout line is not json")
 }
@@ -166,7 +166,7 @@ fn host_pids_with_marker(marker: &str) -> Vec<u32> {
             continue;
         }
         if let Ok(cmdline) = std::fs::read(entry.path().join("cmdline")) {
-            if mayfly::contains_subslice(&cmdline, needle) {
+            if mayflybox::contains_subslice(&cmdline, needle) {
                 if let Ok(pid) = name.parse() {
                     pids.push(pid);
                 }
@@ -204,7 +204,7 @@ fn pids_running_helper(subcommand: &str, extra_needle: Option<&[u8]>) -> Vec<u32
             continue;
         }
         if let Some(needle) = extra_needle {
-            if !mayfly::contains_subslice(&cmdline, needle) {
+            if !mayflybox::contains_subslice(&cmdline, needle) {
                 continue;
             }
         }
@@ -626,7 +626,7 @@ fn a_missing_unshare_is_a_harness_error() {
 fn an_unknown_backend_fails_before_anything_is_prepared() {
     let tmp = Tmp::new("unknown-backend");
     ensure_helper();
-    let result = mayfly::run_task(py_cmd("pass"), tmp.path(), "no-such-backend");
+    let result = mayflybox::run_task(py_cmd("pass"), tmp.path(), "no-such-backend");
     assert!(result.is_err());
     assert!(dir_names(tmp.path()).is_empty());
 }
@@ -1164,8 +1164,7 @@ fn cli_with_the_net_flag_shares_the_host_network() {
     let tail = payload["stdout_tail"].as_str().unwrap();
     let line = tail
         .lines()
-        .filter(|line| !line.trim().is_empty())
-        .next_back()
+        .rfind(|line| !line.trim().is_empty())
         .expect("the task printed no json line");
     let seen: serde_json::Value = serde_json::from_str(line).unwrap();
     assert_eq!(seen["connected"], true);
@@ -1446,10 +1445,10 @@ fn a_large_task_error_output_is_bounded_to_its_tail() {
 
 #[test]
 fn tail_buffer_reads_back_the_last_chars_after_small_feeds() {
-    let buffer = mayfly::TailBuffer::new();
+    let buffer = mayflybox::TailBuffer::new();
     let unit = "aé€b";
     let mut fed = String::new();
-    while fed.len() < 3 * mayfly::TAIL_BYTES {
+    while fed.len() < 3 * mayflybox::TAIL_BYTES {
         fed.push_str(unit);
     }
     let bytes = fed.as_bytes();
@@ -2301,7 +2300,7 @@ fn a_symlink_at_the_marker_path_is_never_written_through() {
     std::fs::write(&victim, "the file outside the run root\n").unwrap();
     let marker = tmp.path().join(".mayfly-clean-eeee00000008");
     std::os::unix::fs::symlink(&victim, &marker).unwrap();
-    mayfly::namespace::write_clean_marker(&marker, &"ab".repeat(16));
+    mayflybox::namespace::write_clean_marker(&marker, &"ab".repeat(16));
     assert_eq!(
         std::fs::read(&victim).unwrap(),
         b"the file outside the run root\n"
@@ -2712,7 +2711,7 @@ fn the_sweep_judges_a_candidate_under_the_canonical_spelling_of_its_root() {
     let tmp = Tmp::new("sweep-spelling");
     let real_root = tmp.path().join("real-root");
     std::fs::create_dir_all(&real_root).unwrap();
-    let canonical = mayfly::canonical_root(&real_root);
+    let canonical = mayflybox::canonical_root(&real_root);
     let named = plant_sweepable(&canonical, "eeee0000000c");
     let unnamed = plant_sweepable(&canonical, "eeee0000000d");
     let link_root = tmp.path().join("link-root");
@@ -2749,7 +2748,7 @@ fn a_run_under_a_symlinked_root_spelling_reports_the_canonical_sandbox_dir() {
     std::os::unix::fs::symlink(&real_root, &link_root).unwrap();
     let report = run_task(py_cmd("pass"), &link_root);
     assert_eq!(report.outcome, Outcome::Task);
-    let canonical = mayfly::canonical_root(&real_root);
+    let canonical = mayflybox::canonical_root(&real_root);
     assert_eq!(
         report.sandbox_dir,
         format!("{}/run-{}", canonical.display(), report.run_id)
@@ -2773,11 +2772,14 @@ fn canonical_root_resolves_the_standing_prefix_and_keeps_the_missing_tail() {
     let link = tmp.path().join("link");
     std::os::unix::fs::symlink(&real, &link).unwrap();
     let via_link = link.join("child").join("grandchild");
-    let expected = mayfly::canonical_root(&real)
+    let expected = mayflybox::canonical_root(&real)
         .join("child")
         .join("grandchild");
-    assert_eq!(mayfly::canonical_root(&via_link), expected);
-    assert_eq!(mayfly::canonical_root(&link), mayfly::canonical_root(&real));
+    assert_eq!(mayflybox::canonical_root(&via_link), expected);
+    assert_eq!(
+        mayflybox::canonical_root(&link),
+        mayflybox::canonical_root(&real)
+    );
     // A parent reference over a component that does not
     // stand cancels that component, because the failed
     // canonicalizations on the climb prove it is not
@@ -2789,13 +2791,13 @@ fn canonical_root_resolves_the_standing_prefix_and_keeps_the_missing_tail() {
     // missing component's neighbours exist.
     let through_missing = real.join("missing").join("..").join("child");
     assert_eq!(
-        mayfly::canonical_root(&through_missing),
-        mayfly::canonical_root(&real).join("child")
+        mayflybox::canonical_root(&through_missing),
+        mayflybox::canonical_root(&real).join("child")
     );
     let through_dot = real.join(".").join("child");
     assert_eq!(
-        mayfly::canonical_root(&through_dot),
-        mayfly::canonical_root(&real).join("child")
+        mayflybox::canonical_root(&through_dot),
+        mayflybox::canonical_root(&real).join("child")
     );
 }
 
@@ -2824,7 +2826,7 @@ fn a_run_under_a_root_spelled_through_a_missing_parent_reports_the_canonical_san
     let spelled = base.join("missing").join("..").join("runs");
     let report = run_task(py_cmd("pass"), &spelled);
     assert_eq!(report.outcome, Outcome::Task);
-    let canonical = mayfly::canonical_root(&base).join("runs");
+    let canonical = mayflybox::canonical_root(&base).join("runs");
     assert_eq!(
         report.sandbox_dir,
         format!("{}/run-{}", canonical.display(), report.run_id)
@@ -2849,7 +2851,7 @@ mode = os.environ.get("MAYFLY_FAKE_MODE", "late-done")
 
 def emit(payload):
     # Python time.monotonic reads CLOCK_UPTIME_RAW on macOS, whereas
-    # mayfly::now reads CLOCK_MONOTONIC on every Unix host.
+    # mayflybox::now reads CLOCK_MONOTONIC on every Unix host.
     payload.setdefault("ts", time.clock_gettime(time.CLOCK_MONOTONIC))
     os.write(fd, (json.dumps(payload) + "\n").encode())
 
@@ -3524,7 +3526,7 @@ fn cli_treats_an_option_shaped_token_after_a_value_option_as_a_missing_value() {
                 os("-c"),
                 os("pass"),
             ],
-            "mayfly run needs a value after --root",
+            "mayflybox run needs a value after --root",
         ),
         (
             vec![
@@ -3537,7 +3539,7 @@ fn cli_treats_an_option_shaped_token_after_a_value_option_as_a_missing_value() {
                 os("-c"),
                 os("pass"),
             ],
-            "mayfly run needs a value after --allow-env",
+            "mayflybox run needs a value after --allow-env",
         ),
         (
             vec![
@@ -3550,7 +3552,7 @@ fn cli_treats_an_option_shaped_token_after_a_value_option_as_a_missing_value() {
                 os("-c"),
                 os("pass"),
             ],
-            "mayfly run needs a value after --backend",
+            "mayflybox run needs a value after --backend",
         ),
     ];
     for (args, message) in shapes {
@@ -3584,7 +3586,7 @@ fn cli_refuses_the_malformed_call_shapes_at_2() {
     ensure_helper();
     let tmp = Tmp::new("cli-malformed");
     // Mechanical update for obligation MF-14 adding [--ro-bind HOST:SANDBOX]... to USAGE.
-    let usage = "usage: mayfly run --root DIR [--backend NAME] [--allow-env KEY]... [--ro-bind HOST:SANDBOX]... [--net] [--timeout SECONDS] [--max-cpu SECONDS] [--max-memory BYTES] -- COMMAND...\n";
+    let usage = "usage: mayflybox run --root DIR [--backend NAME] [--allow-env KEY]... [--ro-bind HOST:SANDBOX]... [--net] [--timeout SECONDS] [--max-cpu SECONDS] [--max-memory BYTES] -- COMMAND...\n";
     let root = tmp.path().as_os_str().to_os_string();
     let shapes: Vec<(Vec<OsString>, String)> = vec![
         (vec![], usage.to_string()),
@@ -3598,15 +3600,15 @@ fn cli_refuses_the_malformed_call_shapes_at_2() {
                 os("--"),
                 os("/bin/true"),
             ],
-            format!("mayfly run does not know the option --bogus\n{}", usage),
+            format!("mayflybox run does not know the option --bogus\n{}", usage),
         ),
         (
             vec![os("run"), os("--"), os("/bin/true")],
-            format!("mayfly run needs a --root directory\n{}", usage),
+            format!("mayflybox run needs a --root directory\n{}", usage),
         ),
         (
             vec![os("run"), os("--root"), root, os("--")],
-            "mayfly run needs a command after --\n".to_string(),
+            "mayflybox run needs a command after --\n".to_string(),
         ),
     ];
     for (args, expected) in shapes {
@@ -3661,7 +3663,7 @@ fn cli_refuses_a_bound_option_with_no_value() {
         assert_eq!(code, 2, "{}", String::from_utf8_lossy(&err));
         assert!(
             String::from_utf8_lossy(&err)
-                .contains(&format!("mayfly run needs a value after {}", name)),
+                .contains(&format!("mayflybox run needs a value after {}", name)),
             "{}",
             String::from_utf8_lossy(&err)
         );
@@ -3699,7 +3701,7 @@ fn the_assemble_root_drive_refuses_without_the_internal_token() {
         .arg("__assemble-root")
         .arg("--rootfs")
         .arg(rootfs.as_os_str())
-        .env_remove(mayfly::INTERNAL_TOKEN_ENV)
+        .env_remove(mayflybox::INTERNAL_TOKEN_ENV)
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(1));
@@ -3742,7 +3744,7 @@ fn the_init_drive_refuses_without_the_internal_token() {
         .arg("2")
         .arg("--")
         .arg("/bin/true")
-        .env_remove(mayfly::INTERNAL_TOKEN_ENV)
+        .env_remove(mayflybox::INTERNAL_TOKEN_ENV)
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(1));
@@ -3780,7 +3782,7 @@ fn the_hidden_refusals_exit_at_1_when_standard_error_cannot_be_written() {
             .arg(subcommand)
             .arg("--rootfs")
             .arg(rootfs.as_os_str())
-            .env_remove(mayfly::INTERNAL_TOKEN_ENV)
+            .env_remove(mayflybox::INTERNAL_TOKEN_ENV)
             .stdout(Stdio::null())
             .stderr(Stdio::from(full.try_clone().unwrap()))
             .status()
@@ -3827,7 +3829,7 @@ fn the_hidden_entry_points_refuse_a_token_of_the_wrong_shape() {
     for (name, value) in &malformed {
         let drive = Command::new(mayfly_bin())
             .arg("__assemble-root")
-            .env(mayfly::INTERNAL_TOKEN_ENV, value)
+            .env(mayflybox::INTERNAL_TOKEN_ENV, value)
             .output()
             .unwrap();
         assert_eq!(drive.status.code(), Some(1), "__assemble-root {}", name);
@@ -3848,7 +3850,7 @@ fn the_hidden_entry_points_refuse_a_token_of_the_wrong_shape() {
             .arg("__init")
             .arg("--rootfs")
             .arg(rootfs.as_os_str())
-            .env(mayfly::INTERNAL_TOKEN_ENV, value)
+            .env(mayflybox::INTERNAL_TOKEN_ENV, value)
             .output()
             .unwrap();
         assert_eq!(init.status.code(), Some(1), "__init {}", name);
@@ -3875,7 +3877,7 @@ fn the_hidden_entry_points_refuse_a_token_of_the_wrong_shape() {
     // point passed its gate before any host dependent act.
     let drive = Command::new(mayfly_bin())
         .arg("__assemble-root")
-        .env(mayfly::INTERNAL_TOKEN_ENV, &genuine)
+        .env(mayflybox::INTERNAL_TOKEN_ENV, &genuine)
         .output()
         .unwrap();
     assert_eq!(drive.status.code(), Some(1));
@@ -3885,7 +3887,7 @@ fn the_hidden_entry_points_refuse_a_token_of_the_wrong_shape() {
         .arg("__init")
         .arg("--rootfs")
         .arg(rootfs.as_os_str())
-        .env(mayfly::INTERNAL_TOKEN_ENV, &genuine)
+        .env(mayflybox::INTERNAL_TOKEN_ENV, &genuine)
         .output()
         .unwrap();
     assert_eq!(init.status.code(), Some(1));
@@ -3905,23 +3907,23 @@ fn the_mount_point_parse_decodes_the_kernel_octal_escapes() {
     // under a report of success. A backslash that does not
     // lead three octal digits stands as itself.
     assert_eq!(
-        mayfly::init::decode_mount_point(r"/tmp/mayfly\040root/run-a/rootfs/usr"),
+        mayflybox::init::decode_mount_point(r"/tmp/mayfly\040root/run-a/rootfs/usr"),
         "/tmp/mayfly root/run-a/rootfs/usr"
     );
     assert_eq!(
-        mayfly::init::decode_mount_point(r"/a\011b\012c\134d"),
+        mayflybox::init::decode_mount_point(r"/a\011b\012c\134d"),
         "/a\tb\nc\\d"
     );
     assert_eq!(
-        mayfly::init::decode_mount_point("/plain/path"),
+        mayflybox::init::decode_mount_point("/plain/path"),
         "/plain/path"
     );
     assert_eq!(
-        mayfly::init::decode_mount_point(r"/short\04x"),
+        mayflybox::init::decode_mount_point(r"/short\04x"),
         r"/short\04x"
     );
     assert_eq!(
-        mayfly::init::decode_mount_point(r"/digit\089"),
+        mayflybox::init::decode_mount_point(r"/digit\089"),
         r"/digit\089"
     );
     // An escape whose first digit stands above 3 names no
@@ -3935,15 +3937,15 @@ fn the_mount_point_parse_decodes_the_kernel_octal_escapes() {
     // its byte is not valid text on its own, so the lossy
     // decode shows the replacement character for it.
     assert_eq!(
-        mayfly::init::decode_mount_point(r"/wide\400x"),
+        mayflybox::init::decode_mount_point(r"/wide\400x"),
         r"/wide\400x"
     );
     assert_eq!(
-        mayfly::init::decode_mount_point(r"/wide\777x"),
+        mayflybox::init::decode_mount_point(r"/wide\777x"),
         r"/wide\777x"
     );
     assert_eq!(
-        mayfly::init::decode_mount_point(r"/edge\377x"),
+        mayflybox::init::decode_mount_point(r"/edge\377x"),
         "/edge\u{fffd}x"
     );
     // The end of the field is the guard's own seat, where
@@ -3959,10 +3961,19 @@ fn the_mount_point_parse_decodes_the_kernel_octal_escapes() {
     // written one comparison off in the refusing direction
     // leaves it standing undecoded, so the walk would miss a
     // tree bound under such a path.
-    assert_eq!(mayfly::init::decode_mount_point(r"/trail\"), r"/trail\");
-    assert_eq!(mayfly::init::decode_mount_point(r"/trail\0"), r"/trail\0");
-    assert_eq!(mayfly::init::decode_mount_point(r"/trail\04"), r"/trail\04");
-    assert_eq!(mayfly::init::decode_mount_point(r"/trail\040"), "/trail ");
+    assert_eq!(mayflybox::init::decode_mount_point(r"/trail\"), r"/trail\");
+    assert_eq!(
+        mayflybox::init::decode_mount_point(r"/trail\0"),
+        r"/trail\0"
+    );
+    assert_eq!(
+        mayflybox::init::decode_mount_point(r"/trail\04"),
+        r"/trail\04"
+    );
+    assert_eq!(
+        mayflybox::init::decode_mount_point(r"/trail\040"),
+        "/trail "
+    );
 }
 
 #[test]
@@ -3996,7 +4007,7 @@ fn the_init_leaves_provenance_beside_an_assembled_root() {
         .arg("__assemble-root")
         .arg("--rootfs")
         .arg(rootfs.as_os_str())
-        .env(mayfly::INTERNAL_TOKEN_ENV, "ab".repeat(16))
+        .env(mayflybox::INTERNAL_TOKEN_ENV, "ab".repeat(16))
         .output()
         .unwrap();
     assert!(
@@ -4043,7 +4054,7 @@ fn the_init_provenance_write_leaves_the_born_copy_standing() {
     std::fs::create_dir_all(&blocker).unwrap();
     let noop_mount =
         |_: Option<&str>, _: &str, _: Option<&str>, _: u64| -> Result<(), String> { Ok(()) };
-    let assembled = mayfly::init::assemble_root_with(&rootfs, &noop_mount);
+    let assembled = mayflybox::init::assemble_root_with(&rootfs, &noop_mount);
     assert!(assembled.is_ok());
     assert_eq!(
         std::fs::read_to_string(&provenance).unwrap(),
@@ -4084,13 +4095,13 @@ fn the_init_writes_provenance_before_the_first_assembly_step() {
                 return Err(format!(
                     "[Errno {}] {}: '{}'",
                     libc::EPERM,
-                    mayfly::strerror(libc::EPERM),
+                    mayflybox::strerror(libc::EPERM),
                     target
                 ));
             }
             Ok(())
         };
-    let assembled = mayfly::init::assemble_root_with(&rootfs, &dying_mount);
+    let assembled = mayflybox::init::assemble_root_with(&rootfs, &dying_mount);
     assert!(assembled.is_err());
     let provenance = sandbox.join(".mayfly-provenance");
     assert!(provenance.is_file());
@@ -4115,17 +4126,17 @@ fn the_runner_provenance_write_leaves_no_partial_file_behind() {
     let provenance = sandbox.join(".mayfly-provenance");
     let blocker = sandbox.join(tmp_provenance_name());
     std::fs::create_dir_all(&blocker).unwrap();
-    assert!(mayfly::write_provenance(&sandbox, "born00000002").is_err());
+    assert!(mayflybox::write_provenance(&sandbox, "born00000002").is_err());
     assert!(!provenance.exists());
     std::fs::remove_dir_all(&blocker).unwrap();
     assert!(dir_names(&sandbox).is_empty());
-    mayfly::write_provenance(&sandbox, "born00000002").unwrap();
+    mayflybox::write_provenance(&sandbox, "born00000002").unwrap();
     assert_eq!(
         std::fs::read_to_string(&provenance).unwrap(),
         "born00000002\n"
     );
     std::fs::create_dir_all(&blocker).unwrap();
-    assert!(mayfly::write_provenance(&sandbox, "born00000003").is_err());
+    assert!(mayflybox::write_provenance(&sandbox, "born00000003").is_err());
     assert_eq!(
         std::fs::read_to_string(&provenance).unwrap(),
         "born00000002\n"
@@ -4140,8 +4151,8 @@ fn born_write_driver_child() {
     let root_dir = PathBuf::from(std::env::var_os("MAYFLY_TEST_DRIVER_ROOT").unwrap());
     let flag = PathBuf::from(std::env::var_os("MAYFLY_TEST_DRIVER_FLAG").unwrap());
     let bin = PathBuf::from(std::env::var_os("MAYFLY_TEST_DRIVER_BIN").unwrap());
-    mayfly::set_helper_exe(&bin);
-    let writer: Arc<mayfly::namespace::ProvenanceWriter> =
+    mayflybox::set_helper_exe(&bin);
+    let writer: Arc<mayflybox::namespace::ProvenanceWriter> =
         Arc::new(move |sandbox: &Path, run_id: &str| -> std::io::Result<()> {
             let tmp = sandbox.join(format!(".mayfly-provenance.tmp-{}", std::process::id()));
             std::fs::write(&tmp, format!("{}\n", run_id))?;
@@ -4267,13 +4278,8 @@ fn a_run_killed_inside_prepare_leaves_nothing_unsweepable() {
             return false;
         }
         for leftover in glob_run_dirs(root_dir) {
-            match pids_referencing(&leftover) {
-                None => {}
-                Some(pids) => {
-                    if !pids.is_empty() {
-                        return false;
-                    }
-                }
+            if pids_referencing(&leftover).is_some_and(|pids| !pids.is_empty()) {
+                return false;
             }
         }
         true
@@ -4647,7 +4653,7 @@ fn cli_refuses_the_widest_processor_ceiling_at_2() {
     assert!(out.is_empty());
     assert_eq!(
         String::from_utf8(err).unwrap(),
-        "mayfly run needs --max-cpu of at most 18446744073709551614 seconds\n"
+        "mayflybox run needs --max-cpu of at most 18446744073709551614 seconds\n"
     );
     assert_eq!(dir_names(tmp.path()), Vec::<String>::new());
 }
@@ -4738,22 +4744,22 @@ fn cli_refuses_a_bound_value_under_its_floor_at_2() {
         (
             "--timeout",
             "0",
-            "mayfly run needs --timeout of at least 1 second\n",
+            "mayflybox run needs --timeout of at least 1 second\n",
         ),
         (
             "--max-cpu",
             "0",
-            "mayfly run needs --max-cpu of at least 1 second\n",
+            "mayflybox run needs --max-cpu of at least 1 second\n",
         ),
         (
             "--max-memory",
             "0",
-            "mayfly run needs --max-memory of at least 16777216 bytes\n",
+            "mayflybox run needs --max-memory of at least 16777216 bytes\n",
         ),
         (
             "--max-memory",
             "16777215",
-            "mayfly run needs --max-memory of at least 16777216 bytes\n",
+            "mayflybox run needs --max-memory of at least 16777216 bytes\n",
         ),
     ];
     for (name, value, expected) in cases {
@@ -4938,7 +4944,7 @@ fn cli_rejects_a_bound_value_that_is_not_a_whole_number() {
     assert_eq!(result.code, 2);
     assert!(result
         .stderr
-        .contains("mayfly run needs a whole number after --timeout"));
+        .contains("mayflybox run needs a whole number after --timeout"));
     assert!(result.stdout.is_empty());
 }
 
@@ -4957,15 +4963,15 @@ fn cli_refuses_a_bound_value_past_the_widest_number_in_range_words() {
     let cases: [(&str, &str); 3] = [
         (
             "--timeout",
-            "mayfly run needs a value after --timeout no larger than 18446744073709551615\n",
+            "mayflybox run needs a value after --timeout no larger than 18446744073709551615\n",
         ),
         (
             "--max-cpu",
-            "mayfly run needs --max-cpu of at most 18446744073709551614 seconds\n",
+            "mayflybox run needs --max-cpu of at most 18446744073709551614 seconds\n",
         ),
         (
             "--max-memory",
-            "mayfly run needs a value after --max-memory no larger than 18446744073709551615\n",
+            "mayflybox run needs a value after --max-memory no larger than 18446744073709551615\n",
         ),
     ];
     for (name, expected) in cases {
@@ -5041,15 +5047,18 @@ fn an_unbounded_runs_report_stands_as_landed() {
 
 #[test]
 fn json_value_debug_and_clone_stand_with_the_other_public_types() {
-    let value = mayfly::JsonValue::Object(vec![
+    let value = mayflybox::JsonValue::Object(vec![
         (
             "backend".to_string(),
-            mayfly::JsonValue::Str("namespace".to_string()),
+            mayflybox::JsonValue::Str("namespace".to_string()),
         ),
-        ("task_exit_code".to_string(), mayfly::JsonValue::Int(7)),
+        ("task_exit_code".to_string(), mayflybox::JsonValue::Int(7)),
         (
             "flags".to_string(),
-            mayfly::JsonValue::List(vec![mayfly::JsonValue::Bool(true), mayfly::JsonValue::Null]),
+            mayflybox::JsonValue::List(vec![
+                mayflybox::JsonValue::Bool(true),
+                mayflybox::JsonValue::Null,
+            ]),
         ),
     ]);
     let cloned = value.clone();
@@ -5159,10 +5168,10 @@ fn backend_names_names_exactly_the_backends_get_backend_resolves() {
     // one registered name, and every name it carries
     // resolves through get_backend to a backend reporting
     // that same name.
-    let names = mayfly::backend_names();
+    let names = mayflybox::backend_names();
     assert_eq!(names, vec!["namespace"]);
     for name in &names {
-        let backend = mayfly::get_backend(name).unwrap();
+        let backend = mayflybox::get_backend(name).unwrap();
         assert_eq!(backend.name(), *name);
     }
 }
@@ -5180,9 +5189,9 @@ fn the_report_writer_prints_a_whole_float_with_its_decimal_point() {
     // whose timing lands on a whole millisecond, and this
     // pin is what fails there, at the function itself and
     // through one report's printed text.
-    assert_eq!(mayfly::py_float(104.0), "104.0");
-    assert_eq!(mayfly::py_float(0.5), "0.5");
-    assert_eq!(mayfly::py_float(104.36), "104.36");
+    assert_eq!(mayflybox::py_float(104.0), "104.0");
+    assert_eq!(mayflybox::py_float(0.5), "0.5");
+    assert_eq!(mayflybox::py_float(104.36), "104.36");
     let mut report = RunReport::new(
         "namespace",
         "abc000000001",
@@ -5215,8 +5224,8 @@ impl Write for FailingWriter {
 
 #[test]
 fn mf14_cli_help_and_version_flags_and_broken_stdout() {
-    let expected_usage = "usage: mayfly run --root DIR [--backend NAME] [--allow-env KEY]... [--ro-bind HOST:SANDBOX]... [--net] [--timeout SECONDS] [--max-cpu SECONDS] [--max-memory BYTES] -- COMMAND...\n";
-    let expected_version = format!("mayfly {}\n", env!("CARGO_PKG_VERSION"));
+    let expected_usage = "usage: mayflybox run --root DIR [--backend NAME] [--allow-env KEY]... [--ro-bind HOST:SANDBOX]... [--net] [--timeout SECONDS] [--max-cpu SECONDS] [--max-memory BYTES] -- COMMAND...\n";
+    let expected_version = format!("mayflybox {}\n", env!("CARGO_PKG_VERSION"));
 
     for flag in ["-h", "--help"] {
         let mut out: Vec<u8> = Vec::new();
@@ -5255,7 +5264,7 @@ fn mf14_cli_help_and_version_flags_and_broken_stdout() {
         assert_eq!(code, HARNESS_EXIT_CODE, "flag {flag}");
         assert_eq!(
             String::from_utf8(err).unwrap(),
-            "mayfly could not write its output\n"
+            "mayflybox could not write its output\n"
         );
     }
 }
@@ -5286,7 +5295,7 @@ fn mf14_ro_bind_refuses_bad_cli_syntax_and_bad_sources_and_destinations_before_p
                 os("--"),
                 os("/bin/true"),
             ],
-            "mayfly run needs a value after --ro-bind",
+            "mayflybox run needs a value after --ro-bind",
         ),
         (
             vec![
@@ -5298,7 +5307,7 @@ fn mf14_ro_bind_refuses_bad_cli_syntax_and_bad_sources_and_destinations_before_p
                 os("--"),
                 os("/bin/true"),
             ],
-            "mayfly run needs --ro-bind in HOST:SANDBOX form",
+            "mayflybox run needs --ro-bind in HOST:SANDBOX form",
         ),
         (
             vec![
@@ -5310,7 +5319,7 @@ fn mf14_ro_bind_refuses_bad_cli_syntax_and_bad_sources_and_destinations_before_p
                 os("--"),
                 os("/bin/true"),
             ],
-            "mayfly run needs --ro-bind in HOST:SANDBOX form",
+            "mayflybox run needs --ro-bind in HOST:SANDBOX form",
         ),
         (
             vec![
@@ -5322,7 +5331,7 @@ fn mf14_ro_bind_refuses_bad_cli_syntax_and_bad_sources_and_destinations_before_p
                 os("--"),
                 os("/bin/true"),
             ],
-            "mayfly run needs --ro-bind in HOST:SANDBOX form",
+            "mayflybox run needs --ro-bind in HOST:SANDBOX form",
         ),
         (
             vec![
@@ -5664,8 +5673,12 @@ fn mf14_assemble_root_with_binds_mounts_tmp_tmpfs_and_read_only_binds_in_order()
             PathBuf::from("/work/readonly.cfg"),
         ),
     ];
-    let res =
-        mayfly::init::assemble_root_with_binds(&rootfs, &binds, &record_mount, &record_mount_opts);
+    let res = mayflybox::init::assemble_root_with_binds(
+        &rootfs,
+        &binds,
+        &record_mount,
+        &record_mount_opts,
+    );
     assert!(res.is_ok(), "{res:?}");
     assert!(rootfs.join("inputs").join("tree").is_dir());
     assert!(rootfs.join("work").join("readonly.cfg").is_file());
@@ -5703,7 +5716,7 @@ fn mf14_assemble_root_with_binds_mounts_tmp_tmpfs_and_read_only_binds_in_order()
         .position(|(src, tgt, _, flags, _)| {
             src.as_deref() == Some(clean_dir.to_string_lossy().as_ref())
                 && tgt == &dir_target
-                && *flags == (mayfly::init::MS_BIND | mayfly::init::MS_REC)
+                && *flags == (mayflybox::init::MS_BIND | mayflybox::init::MS_REC)
         })
         .expect("directory recursive bind mount");
     let file_bind_idx = entries
@@ -5711,7 +5724,7 @@ fn mf14_assemble_root_with_binds_mounts_tmp_tmpfs_and_read_only_binds_in_order()
         .position(|(src, tgt, _, flags, _)| {
             src.as_deref() == Some(clean_file.to_string_lossy().as_ref())
                 && tgt == &file_target
-                && *flags == mayfly::init::MS_BIND
+                && *flags == mayflybox::init::MS_BIND
         })
         .expect("regular file bind mount");
 
@@ -5738,7 +5751,7 @@ fn mf14_assemble_root_with_binds_mounts_tmp_tmpfs_and_read_only_binds_in_order()
     let r_parent = tmp.path().join("run-mf1400000002").join("rootfs");
     std::fs::create_dir_all(&r_parent).unwrap();
     std::os::unix::fs::symlink(&outside_dir, r_parent.join("inputs")).unwrap();
-    let err_parent = mayfly::init::assemble_root_with_binds(
+    let err_parent = mayflybox::init::assemble_root_with_binds(
         &r_parent,
         &[(host_dir.clone(), PathBuf::from("/inputs/tree"))],
         &noop_m,
@@ -5752,7 +5765,7 @@ fn mf14_assemble_root_with_binds_mounts_tmp_tmpfs_and_read_only_binds_in_order()
     let r_dir_leaf = tmp.path().join("run-mf1400000003").join("rootfs");
     std::fs::create_dir_all(r_dir_leaf.join("inputs")).unwrap();
     std::os::unix::fs::symlink(&outside_dir, r_dir_leaf.join("inputs/tree")).unwrap();
-    let err_dir_leaf = mayfly::init::assemble_root_with_binds(
+    let err_dir_leaf = mayflybox::init::assemble_root_with_binds(
         &r_dir_leaf,
         &[(host_dir.clone(), PathBuf::from("/inputs/tree"))],
         &noop_m,
@@ -5765,7 +5778,7 @@ fn mf14_assemble_root_with_binds_mounts_tmp_tmpfs_and_read_only_binds_in_order()
     let r_file_leaf = tmp.path().join("run-mf1400000004").join("rootfs");
     std::fs::create_dir_all(r_file_leaf.join("inputs")).unwrap();
     std::os::unix::fs::symlink(&outside_file, r_file_leaf.join("inputs/cfg")).unwrap();
-    let err_file_leaf = mayfly::init::assemble_root_with_binds(
+    let err_file_leaf = mayflybox::init::assemble_root_with_binds(
         &r_file_leaf,
         &[(host_file.clone(), PathBuf::from("/inputs/cfg"))],
         &noop_m,
@@ -5782,7 +5795,7 @@ fn mf14_assemble_root_with_binds_mounts_tmp_tmpfs_and_read_only_binds_in_order()
     let r_preexist = tmp.path().join("run-mf1400000005").join("rootfs");
     std::fs::create_dir_all(r_preexist.join("inputs")).unwrap();
     std::fs::write(r_preexist.join("inputs/cfg"), "planted\n").unwrap();
-    let err_preexist = mayfly::init::assemble_root_with_binds(
+    let err_preexist = mayflybox::init::assemble_root_with_binds(
         &r_preexist,
         &[(host_file.clone(), PathBuf::from("/inputs/cfg"))],
         &noop_m,
@@ -5796,7 +5809,7 @@ fn mf14_assemble_root_with_binds_mounts_tmp_tmpfs_and_read_only_binds_in_order()
     std::os::unix::fs::symlink(&host_dir, &sym_dir).unwrap();
     let r_sym_src = tmp.path().join("run-mf1400000006").join("rootfs");
     std::fs::create_dir_all(&r_sym_src).unwrap();
-    let err_sym_src = mayfly::init::assemble_root_with_binds(
+    let err_sym_src = mayflybox::init::assemble_root_with_binds(
         &r_sym_src,
         &[(
             PathBuf::from(format!("{}/", sym_dir.display())),
@@ -5817,7 +5830,7 @@ fn mf14_assemble_root_with_binds_mounts_tmp_tmpfs_and_read_only_binds_in_order()
         .arg(r_orphan_opt.as_os_str())
         .arg("--ro-bind-dst")
         .arg("/inputs")
-        .env(mayfly::INTERNAL_TOKEN_ENV, &genuine)
+        .env(mayflybox::INTERNAL_TOKEN_ENV, &genuine)
         .output()
         .unwrap();
     assert_eq!(orphan_out.status.code(), Some(1));
