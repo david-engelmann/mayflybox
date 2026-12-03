@@ -1,12 +1,12 @@
-# mayfly
+# mayflybox
 
-![mayfly overview](docs/assets/hero.svg)
+![mayflybox overview](docs/assets/hero.svg)
 
 Runs one command in a disposable directory with a scrubbed environment and the network off by default, mirrors the command's exit code, and deletes the directory when the command ends.
 
-Mayfly is a small Rust program that gives one task a disposable sandbox to run in. You hand it a root directory and a command. It builds a fresh namespace sandbox under that root from Linux namespaces and a prepared root filesystem, runs the command inside under its own init, prints a run report as JSON, and tears the whole sandbox down when the command ends.
+Mayflybox is a small Rust program that gives one task a disposable sandbox to run in. You hand it a root directory and a command. It builds a fresh namespace sandbox under that root from Linux namespaces and a prepared root filesystem, runs the command inside under its own init, prints a run report as JSON, and tears the whole sandbox down when the command ends.
 
-[![CI](https://github.com/david-engelmann/mayfly/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/mayfly/actions/workflows/ci.yml) [![Portability](https://github.com/david-engelmann/mayfly/actions/workflows/portability.yml/badge.svg)](https://github.com/david-engelmann/mayfly/actions/workflows/portability.yml) [![Release v0.2.1](https://img.shields.io/github/v/release/david-engelmann/mayfly)](https://github.com/david-engelmann/mayfly/releases/tag/v0.2.1) [![Linux x86_64 and aarch64](https://img.shields.io/badge/linux-x86__64%20%7C%20aarch64-8b5cf6.svg)](Cargo.toml) [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/david-engelmann/mayflybox/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/mayflybox/actions/workflows/ci.yml) [![Portability](https://github.com/david-engelmann/mayflybox/actions/workflows/portability.yml/badge.svg)](https://github.com/david-engelmann/mayflybox/actions/workflows/portability.yml) [![Crates.io](https://img.shields.io/crates/v/mayflybox.svg)](https://crates.io/crates/mayflybox) [![Docs.rs](https://docs.rs/mayflybox/badge.svg)](https://docs.rs/mayflybox) [![Handbook](https://img.shields.io/badge/handbook-mdBook-8b5cf6.svg)](https://david-engelmann.github.io/mayflybox/) [![Release v0.3.0](https://img.shields.io/github/v/release/david-engelmann/mayflybox)](https://github.com/david-engelmann/mayflybox/releases/tag/v0.3.0) [![Linux x86_64 and aarch64](https://img.shields.io/badge/linux-x86__64%20%7C%20aarch64-8b5cf6.svg)](Cargo.toml) [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [Install](#install) | [Quickstart](#quickstart) | [Architecture](#architecture) | [Usage](#usage) | [Measurements](#measurements) | [Guides and examples](#guides-and-examples) | [Operator Guide](docs/GUIDE.md) | [Contributing](CONTRIBUTING.md) | [Contract](CONTRACT.md)
 
@@ -42,12 +42,12 @@ Mayfly is a small Rust program that gives one task a disposable sandbox to run i
 
 ## Run it
 
-The sandbox itself runs on Linux only. On macOS and Windows the run spec and pre-prepare checks still run, and the example says so on line 4. From a fresh clone on a Linux host that permits unprivileged user namespaces, the bundled example builds the mayfly helper and then resolves the backend, checks that two bad run specs are refused before any sandbox directory is made, and runs one task in a real namespace sandbox that it tears down afterwards. It needs a Rust toolchain, and the first build fetches the crate dependencies. Inside a Docker container the run needs `--privileged`, because the default container profile refuses the user namespace, and the example then prints a host restriction line in place of line 4.
+The sandbox itself runs on Linux only. On macOS and Windows the run spec and pre-prepare checks still run, and the example says so on line 4. From a fresh clone on a Linux host that permits unprivileged user namespaces, the bundled example builds the mayflybox helper and then resolves the backend, checks that two bad run specs are refused before any sandbox directory is made, and runs one task in a real namespace sandbox that it tears down afterwards. It needs a Rust toolchain, and the first build fetches the crate dependencies. Inside a Docker container the run needs `--privileged`, because the default container profile refuses the user namespace, and the example then prints a host restriction line in place of line 4.
 
 ```
 git clone https://github.com/david-engelmann/mayflybox.git
 cd mayflybox
-cargo build -q --bin mayfly
+cargo build -q --bin mayflybox
 cargo run -q --example quickstart
 ```
 
@@ -62,7 +62,7 @@ This is the output of a successful Linux run, and it is the same on every such r
 
 ## Scope and boundaries
 
-| mayfly does | mayfly does not |
+| mayflybox does | mayflybox does not |
 | --- | --- |
 | Run one command in a fresh namespace sandbox under a root you name, under its own init | Use a hypervisor, a micro-VM, or a GPU |
 | Scrub the environment, passing only the variables named with `--allow-env` | Decide whether a command may run, which is the ironpost question |
@@ -74,44 +74,47 @@ If both the supervisor and the janitor die before the run records its provenance
 
 ## Related repos
 
-Mayfly depends on none of these. The [Optional composition](#optional-composition) section shows how a host can combine them.
+Mayflybox depends on none of these. The [Optional composition](#optional-composition) section shows how a host can combine them.
 
-- [ironpost](https://github.com/david-engelmann/ironpost), the tool call firewall, decides whether a proposed command may run before mayfly runs it.
-- [nightlatch](https://github.com/david-engelmann/nightlatch), the secrets broker, releases a scoped credential that a run receives through `--allow-env`.
+- [ironpost](https://github.com/david-engelmann/ironpost), the ironpost tool call firewall, decides whether a proposed command may run before mayflybox runs it.
+- [nightlatch](https://github.com/david-engelmann/nightlatch), the nightlatch secrets broker, releases a scoped credential that a run receives through `--allow-env`.
 - [arvin](https://github.com/david-engelmann/arvin) keeps an agent run on a staged cutoff, and a host can tear a sandbox down when kill latches.
 - [hookdoctor](https://github.com/david-engelmann/hookdoctor) reports which hooks in an agent harness fire, stay silent, or fire without effect.
 
 ## Docs
 
-- [docs/GUIDE.md](docs/GUIDE.md), the operator and sandbox architecture guide.
+- [Operator Handbook](https://david-engelmann.github.io/mayflybox/) ([docs/README.md](docs/README.md) and [docs/GUIDE.md](docs/GUIDE.md)), the operator and sandbox architecture guide.
 - [CONTRACT.md](CONTRACT.md), the obligations the sandbox meets and the limits it names.
-- [examples/](examples), the Rust quickstart and the Python sandbox walkthrough.
+- [examples/README.md](examples/README.md), the Rust quickstart and the Python sandbox walkthrough.
 - [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md).
 
 ## Install
 
-Install the `mayfly` CLI on Linux from the `v0.2.1` git tag with Cargo, download prebuilt Linux `x86_64` and `aarch64` binary archives from [the v0.2.1 GitHub Release](https://github.com/david-engelmann/mayfly/releases/tag/v0.2.1), or build from source with Cargo.
+Install the `mayflybox` CLI on Linux from Crates.io (or with `cargo-binstall` or the checksum-verifying `install.sh` script), download prebuilt Linux `x86_64` and `aarch64` binary archives from [the v0.3.0 GitHub Release](https://github.com/david-engelmann/mayflybox/releases/tag/v0.3.0), or build from source with Cargo.
 
 ```
-cargo install --git https://github.com/david-engelmann/mayfly.git --tag v0.2.1 --bin mayfly
+cargo install mayflybox
+cargo binstall mayflybox
+curl -fsSL https://raw.githubusercontent.com/david-engelmann/mayflybox/v0.3.0/install.sh | sh
 ```
 
-From a local checkout, install the binary onto your path.
+From a local checkout, install the binary onto your path and generate shell completions (`bash`, `zsh`, `fish`, or `powershell`).
 
 ```
-git clone https://github.com/david-engelmann/mayfly.git
-cd mayfly
-cargo install --path . --bin mayfly
+git clone https://github.com/david-engelmann/mayflybox.git
+cd mayflybox
+cargo install --path .
+mayflybox completions zsh > ~/.zfunc/_mayflybox
 ```
 
-The install puts the mayfly binary in the Cargo bin directory. On a default install that directory is ~/.cargo/bin, and it must stand on your PATH for the mayfly command to resolve. The command names the mayfly binary on purpose. The repo also builds a codepoint_scan helper, and a machine that already carries that helper from a sibling repo refuses a plain install, so the named form installs mayfly alone. Mayfly runs on Linux and is wired for x86_64 and aarch64 machines.
+The install puts the `mayflybox` binary in `~/.cargo/bin`, which must stand on your `PATH` for the `mayflybox` command to resolve. Mayflybox runs its Linux namespace sandbox on `x86_64` and `aarch64` hosts.
 
 ## Quickstart
 
-Run one harmless command inside a fresh sandbox. The root is the directory mayfly manages its sandboxes under, and the command after the double dash is the task.
+Run one harmless command inside a fresh sandbox. The root is the directory mayflybox manages its sandboxes under, and the command after the double dash is the task.
 
 ```
-mayfly run --root /tmp/mayfly-runs -- /bin/echo hello from the sandbox
+mayflybox run --root /tmp/mayfly-runs -- /bin/echo hello from the sandbox
 ```
 
 ```
@@ -149,7 +152,7 @@ The report is the run record. It names the outcome and the task exit code, carri
 A task that fails keeps its own code. The harness mirrors it instead of masking it, and the shell sees the same code the task exited with.
 
 ```
-mayfly run --root /tmp/mayfly-runs -- /bin/sh -c "echo the task gives up; exit 3"
+mayflybox run --root /tmp/mayfly-runs -- /bin/sh -c "echo the task gives up; exit 3"
 {
   "backend": "namespace",
   "run_id": "d12c22f38a9d",
@@ -182,9 +185,9 @@ The last line is the shell exit code of that run, printed by echo $? in the same
 
 ## Architecture
 
-![mayfly architecture](docs/assets/architecture.svg)
+![mayflybox architecture](docs/assets/architecture.svg)
 
-Before creating any directory under `--root`, Mayfly validates resource bounds and checks every `--ro-bind` source with `symlink_metadata`. On Linux (`x86_64` and `aarch64`), `NamespaceBackend` unshares isolated namespaces, pivots onto a locked read-only system view paired with private writable `/work` and `/tmp` `tmpfs` mounts, drops all task capabilities, and cleans up through three independent layers.
+Before creating any directory under `--root`, Mayflybox validates resource bounds and checks every `--ro-bind` source with `symlink_metadata`. On Linux (`x86_64` and `aarch64`), `NamespaceBackend` unshares isolated namespaces, pivots onto a locked read-only system view paired with private writable `/work` and `/tmp` `tmpfs` mounts, drops all task capabilities, and cleans up through three independent layers.
 
 | Phase | Isolation and lifecycle actions | Failure and cleanup behavior |
 | --- | --- | --- |
@@ -201,7 +204,7 @@ The backend option names the backend that runs the task. namespace is the only b
 A run prints one JSON report and nothing else on its own standard output. The task sees the hostname mayfly, starts in a fresh work directory, and runs as root inside the user namespace with an empty capability set, supervised by the init at pid 1. This run asks the task for its hostname, its working directory, and its identity, and the report carries the answers in its stdout_tail field.
 
 ```
-mayfly run --root /tmp/mayfly-runs -- /bin/sh -c "hostname; pwd; id"
+mayflybox run --root /tmp/mayfly-runs -- /bin/sh -c "hostname; pwd; id"
 {
   "backend": "namespace",
   "run_id": "f1b58fc00169",
@@ -234,14 +237,14 @@ mayfly run --root /tmp/mayfly-runs -- /bin/sh -c "hostname; pwd; id"
 The caller environment reaches the task scrubbed. By default the only caller value that stands inside is PATH. Name keys with repeated allow-env flags and those keys pass through with their values, and naming any key replaces the default list, so a run that wants its key and its PATH names both. The MAYFLY_SANDBOX and PYTHONCOERCECLOCALE lines are set inside the sandbox and stand in every run. What the task printed stands in each report in its stdout_tail field, and that field is what the two blocks below show.
 
 ```
-MAYFLY_DEMO_KEY=demo-value mayfly run --root /tmp/mayfly-runs -- /usr/bin/env
+MAYFLY_DEMO_KEY=demo-value mayflybox run --root /tmp/mayfly-runs -- /usr/bin/env
 MAYFLY_SANDBOX=namespace
 PATH=/usr/bin:/bin
 PYTHONCOERCECLOCALE=0
 ```
 
 ```
-MAYFLY_DEMO_KEY=demo-value mayfly run --root /tmp/mayfly-runs --allow-env MAYFLY_DEMO_KEY --allow-env PATH -- /usr/bin/env
+MAYFLY_DEMO_KEY=demo-value mayflybox run --root /tmp/mayfly-runs --allow-env MAYFLY_DEMO_KEY --allow-env PATH -- /usr/bin/env
 MAYFLY_DEMO_KEY=demo-value
 MAYFLY_SANDBOX=namespace
 PATH=/usr/bin:/bin
@@ -253,21 +256,21 @@ PYTHONCOERCECLOCALE=0
 A run gets a fresh network namespace whose only interface is the loopback. Pass the net flag and the task shares the host network, and the host interface stands in the list beside the loopback. Its name varies by machine. The blocks below show what the task printed, carried in the report in its stdout_tail field.
 
 ```
-mayfly run --root /tmp/mayfly-runs -- /usr/bin/python3 -c "import socket; print([name for index, name in socket.if_nameindex()])"
+mayflybox run --root /tmp/mayfly-runs -- /usr/bin/python3 -c "import socket; print([name for index, name in socket.if_nameindex()])"
 ['lo']
 ```
 
 ```
-mayfly run --root /tmp/mayfly-runs --net -- /usr/bin/python3 -c "import socket; print([name for index, name in socket.if_nameindex()])"
+mayflybox run --root /tmp/mayfly-runs --net -- /usr/bin/python3 -c "import socket; print([name for index, name in socket.if_nameindex()])"
 ['lo', 'host0']
 ```
 
 ### Exit codes
 
-The command line exit code states which of three outcomes happened. A task exit code is mirrored exactly, as the quickstart failure shows. A failure before the task starts is a harness error and exits at 125, and its report claims no task exit code. A task killed by a signal exits at 128 plus the signal number, and its report names the signal and claims no exit code. The last line of each block is the shell exit code of that run, printed by echo $? in the same session. A malformed call stands outside the three outcomes. Missing the root or naming an option mayfly does not know exits at 2 with the usage line. Missing the command exits at 2 with its own message and no usage line. No report is printed for any of them.
+The command line exit code states which of three outcomes happened. A task exit code is mirrored exactly, as the quickstart failure shows. A failure before the task starts is a harness error and exits at 125, and its report claims no task exit code. A task killed by a signal exits at 128 plus the signal number, and its report names the signal and claims no exit code. The last line of each block is the shell exit code of that run, printed by echo $? in the same session. A malformed call stands outside the three outcomes. Missing the root or naming an option mayflybox does not know exits at 2 with the usage line. Missing the command exits at 2 with its own message and no usage line. No report is printed for any of them.
 
 ```
-mayfly run --root /tmp/mayfly-runs -- /bin/does-not-exist
+mayflybox run --root /tmp/mayfly-runs -- /bin/does-not-exist
 {
   "backend": "namespace",
   "run_id": "23b4fef55aae",
@@ -295,7 +298,7 @@ mayfly run --root /tmp/mayfly-runs -- /bin/does-not-exist
 ```
 
 ```
-mayfly run --root /tmp/mayfly-runs -- /bin/sh -c 'kill -TERM $$'
+mayflybox run --root /tmp/mayfly-runs -- /bin/sh -c 'kill -TERM $$'
 {
   "backend": "namespace",
   "run_id": "8151c89feaec",
@@ -329,7 +332,7 @@ mayfly run --root /tmp/mayfly-runs -- /bin/sh -c 'kill -TERM $$'
 A run may carry three bounds, each set by its caller and none set by default, so a run that names no bound runs under no bound. The timeout option bounds the wall clock span of the task phase in whole seconds. The max-cpu option bounds the processor time of the task in whole seconds, as a soft limit the task dies by the processor limit signal at, with a hard limit one second past it that kills a task ignoring that signal. The max-memory option bounds the address space of the task in bytes, and a task that reaches it finds its allocations refused and answers for the refusal in its own way, and no report claims the ceiling fired. A value under a floor is refused before anything is prepared, at one second for each of the two time bounds and at 16777216 bytes for the memory bound. The widest processor value the surface can carry, 18446744073709551615 seconds, is refused the same way, because its hard limit stands one second past it where no count can hold it, and the highest formable processor ceiling is 18446744073709551614 seconds. A timeout that fires ends the run as a harness error at 125 with the teardown still run, as the capture below shows.
 
 ```
-mayfly run --root /tmp/mayfly-runs --timeout 2 -- /usr/bin/python3 -c "import time; time.sleep(30)"
+mayflybox run --root /tmp/mayfly-runs --timeout 2 -- /usr/bin/python3 -c "import time; time.sleep(30)"
 {
   "backend": "namespace",
   "run_id": "d00e22a6a8d1",
@@ -371,7 +374,7 @@ The runs were taken on 2026-11-09. Each shape below ran 25 times unless its entr
 The task is /bin/echo carrying one word.
 
 ```
-mayfly run --root /tmp/mayfly-runs -- /bin/echo hello
+mayflybox run --root /tmp/mayfly-runs -- /bin/echo hello
 ```
 
 The total stands at a median of 96.085 ms and a maximum of 193.599 ms. The prepare phase stands at a median of 2.536 ms and a maximum of 60.428 ms, the start phase at a median of 24.759 ms and a maximum of 111.557 ms, and the teardown phase at a median of 12.527 ms and a maximum of 85.274 ms. Beside the sandbox runs stand 25 runs of the same command bare on the host, timed by the same monotonic clock, at a median of 2.407 ms and a maximum of 56.38 ms, so the startup overhead of the sandbox stands as the measured difference between the two totals rather than as an adjective.
@@ -381,7 +384,7 @@ The total stands at a median of 96.085 ms and a maximum of 193.599 ms. The prepa
 The task writes a small C source into its work directory and compiles it with the system compiler standing in /usr/bin. The source is a few dozen lines written for this record and carried in the shape's command, and nothing of it is a fixture of this repo.
 
 ```
-mayfly run --root /tmp/mayfly-runs -- /usr/bin/python3 -c "import subprocess, sys
+mayflybox run --root /tmp/mayfly-runs -- /usr/bin/python3 -c "import subprocess, sys
 src = '#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nstruct point {\n    double x;\n    double y;\n};\n\nstatic double distance(const struct point *a, const struct point *b)\n{\n    double dx = a->x - b->x;\n    double dy = a->y - b->y;\n    return dx * dx + dy * dy;\n}\n\nint main(void)\n{\n    struct point points[8];\n    double total = 0.0;\n    int i;\n    for (i = 0; i < 8; i++) {\n        points[i].x = (double)i * 1.5;\n        points[i].y = (double)i * 0.25;\n    }\n    for (i = 1; i < 8; i++) {\n        total += distance(&points[i - 1], &points[i]);\n    }\n    printf(\"total %.2f over %d points\\\\n\", total, 8);\n    return total < 0.0 ? 1 : 0;\n}\n'
 open('shape.c', 'w').write(src)
 done = subprocess.run(['/usr/bin/cc', '-O2', '-o', 'shape', 'shape.c'])
@@ -395,7 +398,7 @@ The total stands at a median of 438.56 ms and a maximum of 997.719 ms, and the t
 The task writes 64 megabytes into a file in its work directory, reads the file back, and prints a checksum of what it read.
 
 ```
-mayfly run --root /tmp/mayfly-runs -- /usr/bin/python3 -c "import sys, zlib
+mayflybox run --root /tmp/mayfly-runs -- /usr/bin/python3 -c "import sys, zlib
 chunk = bytes(range(256)) * 4096
 with open('data.bin', 'wb') as f:
     for _ in range(64):
@@ -418,7 +421,7 @@ The total stands at a median of 297.502 ms and a maximum of 500.734 ms, and the 
 The task builds a tree of one thousand small files in its work directory, one file in ten carrying the term mayfly-needle, and then greps that tree for the term. The tree is built inside the same task because a sandbox holds nothing between runs for a later run to search, so the task phase below covers the building and the search together.
 
 ```
-mayfly run --root /tmp/mayfly-runs -- /usr/bin/python3 -c "import os, subprocess, sys
+mayflybox run --root /tmp/mayfly-runs -- /usr/bin/python3 -c "import os, subprocess, sys
 os.makedirs('tree', exist_ok=True)
 for i in range(1000):
     text = 'filler line for file %d\n' % i
@@ -437,13 +440,13 @@ The total stands at a median of 194.23 ms and a maximum of 357.673 ms, and the t
 Three shapes ran once each, because each demonstrates a bound rather than a distribution. A sleeping task under a timeout of 2 seconds ended as a harness error with the error line naming the timeout, no task phase timing, and a total of 2025.39 ms, at a command line exit of 125.
 
 ```
-mayfly run --root /tmp/mayfly-runs --timeout 2 -- /usr/bin/python3 -c "import time; time.sleep(30)"
+mayflybox run --root /tmp/mayfly-runs --timeout 2 -- /usr/bin/python3 -c "import time; time.sleep(30)"
 ```
 
 An allocating task under an address space ceiling of 268435456 bytes, trying to allocate three times that space, met the refusal and answered at the exit code 42 it chose for it, as a task outcome.
 
 ```
-mayfly run --root /tmp/mayfly-runs --max-memory 268435456 -- /usr/bin/python3 -c "import sys
+mayflybox run --root /tmp/mayfly-runs --max-memory 268435456 -- /usr/bin/python3 -c "import sys
 try:
     blob = bytearray(3 * 268435456)
     sys.exit(0)
@@ -454,7 +457,7 @@ except MemoryError:
 A busy task under a processor ceiling of 1 second died by the processor limit signal, signal 24, as a task outcome, at a command line exit of 152.
 
 ```
-mayfly run --root /tmp/mayfly-runs --max-cpu 1 -- /usr/bin/python3 -c "exec('while True:' + chr(10) + '    pass')"
+mayflybox run --root /tmp/mayfly-runs --max-cpu 1 -- /usr/bin/python3 -c "exec('while True:' + chr(10) + '    pass')"
 ```
 
 ### Read-only host binds and /tmp
@@ -462,19 +465,21 @@ mayfly run --root /tmp/mayfly-runs --max-cpu 1 -- /usr/bin/python3 -c "exec('whi
 Every sandbox mounts a private `tmpfs` with mode `01777` at `/tmp` alongside `/work`, so scratch files under `/tmp` stay isolated to that run and vanish when the sandbox exits. When a task needs read-only access to host files or directories, pass repeatable `--ro-bind` flags naming the host source and an absolute sandbox destination outside the reserved system trees. Each source is checked with `symlink_metadata` before any sandbox directory is prepared and locked read-only before `pivot_root`.
 
 ```
-mayfly run --root /tmp/mayfly-runs --ro-bind ./corpus:/inputs --ro-bind ./policy.json:/work/ro/policy.json -- /bin/cat /inputs/item.txt
+mayflybox run --root /tmp/mayfly-runs --ro-bind ./corpus:/inputs --ro-bind ./policy.json:/work/ro/policy.json -- /bin/cat /inputs/item.txt
 ```
 
 ### Optional composition
 
-Mayfly is completely standalone and depends on zero sibling packages. In hosts that combine multiple tools, `ironpost` evaluates whether a proposed command may run, `nightlatch` redeems any approved scoped credential and passes only the target variable into `mayfly run --allow-env`, and `arvin` tracks progress proofs and spend ceilings across runs.
+![mayflybox safety stack](docs/assets/safety-stack.svg)
+
+Mayflybox is completely standalone and depends on zero sibling packages. In hosts that combine multiple tools, `ironpost` evaluates whether a proposed command may run, `nightlatch` redeems any approved scoped credential and passes only the target variable into `mayflybox run --allow-env`, and `arvin` tracks progress proofs and spend ceilings across runs.
 
 ## Guides and examples
 
-Read [docs/GUIDE.md](docs/GUIDE.md) for the operator and sandbox architecture guide covering Linux namespace isolation, prepared root layout with `/work` and private `/tmp`, `--ro-bind` read-only mounts, environment scrubbing and `--allow-env`, resource bounds, exit codes, and three-layer janitor and orphan-sweep cleanup, and see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) for contributor gates and vulnerability reporting. From a local checkout, run the self-contained Rust and Python quickstarters in [examples/quickstart.rs](examples/quickstart.rs) and [examples/sandbox_walkthrough.py](examples/sandbox_walkthrough.py).
+Read [docs/GUIDE.md](docs/GUIDE.md) for the operator and sandbox architecture guide covering Linux namespace isolation, prepared root layout with `/work` and private `/tmp`, `--ro-bind` read-only mounts, environment scrubbing and `--allow-env`, resource bounds, exit codes, and three-layer janitor and orphan-sweep cleanup, and see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) for contributor gates and vulnerability reporting. From a local checkout, browse [examples/README.md](examples/README.md) and run the self-contained Rust and Python quickstarters in [examples/quickstart.rs](examples/quickstart.rs) and [examples/sandbox_walkthrough.py](examples/sandbox_walkthrough.py).
 
 ```
-cargo build --bin mayfly
+cargo build --bin mayflybox
 cargo run --example quickstart
 python3 examples/sandbox_walkthrough.py
 ```
@@ -483,11 +488,9 @@ python3 examples/sandbox_walkthrough.py
 
 The namespace backend works today. A run builds its sandbox, supervises the task, prints the report, and tears the sandbox down, and interrupting the command still tears the sandbox down.
 
-Mayfly is not a micro-VM and there is no hypervisor backend. Isolation rests on Linux namespaces and the prepared root, with a dedicated tmpfs at /tmp beside /work, and a run may carry caller-granted read-only host binds and a wall clock timeout and processor and address space ceilings its caller sets, and slice 1 has no GPU support. A janitor watches for a supervisor that dies without removing its sandbox and removes the directory, and where the janitor dies too the next run under the same root sweeps the directory away before it prepares its own. A removal that does not land leaves the directory standing for the janitor, and the report says so with sandbox_removed set to false. A command killed before its provenance is written can leave an empty sandbox directory standing under the root, and the contract names that residue rather than hiding it. A fresh proc mount inside a user namespace is refused on some machines, and on those machines the prepared root carries an empty proc directory and the report says so. Every capture in this README was taken on such a machine, which is why every report above shows proc_mounted as false.
+Mayflybox is not a micro-VM and there is no hypervisor backend. Isolation rests on Linux namespaces and the prepared root, with a dedicated tmpfs at /tmp beside /work, and a run may carry caller-granted read-only host binds and a wall clock timeout and processor and address space ceilings its caller sets, and slice 1 has no GPU support. A janitor watches for a supervisor that dies without removing its sandbox and removes the directory, and where the janitor dies too the next run under the same root sweeps the directory away before it prepares its own. A removal that does not land leaves the directory standing for the janitor, and the report says so with sandbox_removed set to false. A command killed before its provenance is written can leave an empty sandbox directory standing under the root, and the contract names that residue rather than hiding it. A fresh proc mount inside a user namespace is refused on some machines, and on those machines the prepared root carries an empty proc directory and the report says so. Every capture in this README was taken on such a machine, which is why every report above shows proc_mounted as false.
 
-The contract lives in CONTRACT.md, where the setup obligations S1 to S5 stand beside the full contract that landed with slice 1 and its amendments, obligations MF-1 to MF-17, each stated so it can fail.
-
-Closed perfection rounds are 100 of 100. A round counts only when a full cycle of work and audit and review and red team and approval has closed, and seeding and setup are not rounds.
+The contract lives in CONTRACT.md, where the setup obligations S1 to S5 stand beside the full contract that landed with slice 1 and its amendments, obligations MF-1 to MF-18, each stated so it can fail.
 
 The local gate is cargo test plus the codepoint scan run through cargo, run on the exact final head before any push, with the continuous integration workflow running the same commands as a backstop.
 
