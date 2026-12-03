@@ -1206,7 +1206,7 @@ fn token_refusal(subcommand: &str) -> bool {
         Ok(value) if crate::token_shape_ok(&value) => false,
         _ => {
             report_line(&format!(
-                "mayfly {} refuses to run without the internal run token",
+                "mayflybox {} refuses to run without the internal run token",
                 subcommand
             ));
             true

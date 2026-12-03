@@ -1,6 +1,6 @@
-//! The mayfly command line.
+//! The mayflybox command line.
 //!
-//! mayfly run takes a root directory and a command, runs the
+//! mayflybox run takes a root directory and a command, runs the
 //! command in a fresh sandbox under that root, prints the run
 //! report as json, and exits with the task exit code. A harness
 //! error exits at 125 and a task killed by a signal exits at
@@ -22,7 +22,26 @@ use crate::{
     MAX_CPU_FLOOR_SECONDS, MAX_MEMORY_FLOOR_BYTES, TIMEOUT_FLOOR_SECONDS,
 };
 
-const USAGE: &str = "usage: mayfly run --root DIR [--backend NAME] [--allow-env KEY]... [--ro-bind HOST:SANDBOX]... [--net] [--timeout SECONDS] [--max-cpu SECONDS] [--max-memory BYTES] -- COMMAND...";
+fn completions_script(shell: &str) -> Option<&'static str> {
+    match shell {
+        "bash" => Some(
+            "_mayflybox_completions() {\n    local cur prev\n    cur=\"${COMP_WORDS[COMP_CWORD]}\"\n    prev=\"${COMP_WORDS[COMP_CWORD-1]}\"\n    if [[ ${COMP_CWORD} -eq 1 ]]; then\n        COMPREPLY=( $(compgen -W \"run completions -h --help -V --version --root --backend --allow-env --ro-bind --net --timeout --max-cpu --max-memory\" -- \"${cur}\") )\n        return 0\n    fi\n    if [[ \"${prev}\" == \"completions\" ]]; then\n        COMPREPLY=( $(compgen -W \"bash zsh fish powershell\" -- \"${cur}\") )\n        return 0\n    fi\n    COMPREPLY=( $(compgen -W \"run completions -h --help -V --version --root --backend --allow-env --ro-bind --net --timeout --max-cpu --max-memory\" -- \"${cur}\") )\n}\ncomplete -F _mayflybox_completions mayflybox\n",
+        ),
+        "zsh" => Some(
+            "#compdef mayflybox\n_mayflybox() {\n    local -a subcommands\n    subcommands=('run' 'completions')\n    if (( CURRENT == 2 )); then\n        _describe 'command' subcommands\n    elif [[ ${words[2]} == completions ]]; then\n        compadd bash zsh fish powershell\n    else\n        _files\n    fi\n}\ncompdef _mayflybox mayflybox\n",
+        ),
+        "fish" => Some(
+            "complete -c mayflybox -n '__fish_use_subcommand' -a 'run'\ncomplete -c mayflybox -n '__fish_use_subcommand' -a 'completions'\ncomplete -c mayflybox -n '__fish_seen_subcommand_from completions' -a 'bash zsh fish powershell'\n",
+        ),
+        "powershell" => Some(
+            "Register-ArgumentCompleter -Native -CommandName mayflybox -ScriptBlock {\n    param($wordToComplete, $commandAst, $cursorPosition)\n    $items = @('run', 'completions', '-h', '--help', '-V', '--version', '--root', '--backend', '--allow-env', '--ro-bind', '--net', '--timeout', '--max-cpu', '--max-memory', 'bash', 'zsh', 'fish', 'powershell')\n    $items | Where-Object { $_ -like \"$wordToComplete*\" } | ForEach-Object {\n        [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)\n    }\n}\n",
+        ),
+        _ => None,
+    }
+}
+
+const COMPLETIONS_USAGE: &str = "usage: mayflybox completions {bash,zsh,fish,powershell}";
+const USAGE: &str = "usage: mayflybox run --root DIR [--backend NAME] [--allow-env KEY]... [--ro-bind HOST:SANDBOX]... [--net] [--timeout SECONDS] [--max-cpu SECONDS] [--max-memory BYTES] -- COMMAND...";
 
 /// Read one bound option value in the refusal classes the
 /// command line uses for every value it takes. A missing
@@ -53,7 +72,7 @@ fn bound_value(
     let ceiling_refusal = |err: &mut dyn Write, ceiling: u64| {
         let _ = writeln!(
             err,
-            "mayfly run needs {} of at most {} seconds",
+            "mayflybox run needs {} of at most {} seconds",
             name, ceiling
         );
     };
@@ -71,21 +90,21 @@ fn bound_value(
                 } else {
                     let _ = writeln!(
                         err,
-                        "mayfly run needs a value after {} no larger than {}",
+                        "mayflybox run needs a value after {} no larger than {}",
                         name,
                         u64::MAX
                     );
                 }
                 return Err(2);
             }
-            let _ = writeln!(err, "mayfly run needs a whole number after {}", name);
+            let _ = writeln!(err, "mayflybox run needs a whole number after {}", name);
             return Err(2);
         }
     };
     if parsed < floor {
         let _ = writeln!(
             err,
-            "mayfly run needs {} of at least {} {}",
+            "mayflybox run needs {} of at least {} {}",
             name, floor, floor_unit
         );
         return Err(2);
@@ -110,7 +129,7 @@ fn string_value(value: Option<OsString>, name: &str, err: &mut dyn Write) -> Res
     match value {
         Some(value) => Ok(value),
         None => {
-            let _ = writeln!(err, "mayfly run needs a value after {}", name);
+            let _ = writeln!(err, "mayflybox run needs a value after {}", name);
             Err(2)
         }
     }
@@ -127,21 +146,59 @@ pub fn cli_main(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> 
                 .and_then(|_| out.flush())
                 .is_err()
             {
-                let _ = writeln!(err, "mayfly could not write its output");
+                let _ = writeln!(err, "mayflybox could not write its output");
                 return HARNESS_EXIT_CODE;
             }
             return 0;
         }
         if sole == "-V" || sole == "--version" {
-            if writeln!(out, "mayfly {}", env!("CARGO_PKG_VERSION"))
+            if writeln!(out, "mayflybox {}", env!("CARGO_PKG_VERSION"))
                 .and_then(|_| out.flush())
                 .is_err()
             {
-                let _ = writeln!(err, "mayfly could not write its output");
+                let _ = writeln!(err, "mayflybox could not write its output");
                 return HARNESS_EXIT_CODE;
             }
             return 0;
         }
+    }
+    if args.first().map(|a| a.as_os_str()) == Some(OsStr::new("completions")) {
+        return match args.get(1).map(|a| a.to_string_lossy()) {
+            Some(flag) if args.len() == 2 && (flag == "-h" || flag == "--help") => {
+                if writeln!(out, "{}", COMPLETIONS_USAGE)
+                    .and_then(|_| out.flush())
+                    .is_err()
+                {
+                    let _ = writeln!(err, "mayflybox could not write its output");
+                    return HARNESS_EXIT_CODE;
+                }
+                0
+            }
+            Some(shell) if args.len() == 2 => match completions_script(&shell) {
+                Some(script) => {
+                    if out
+                        .write_all(script.as_bytes())
+                        .and_then(|_| out.flush())
+                        .is_err()
+                    {
+                        let _ = writeln!(err, "mayflybox could not write its output");
+                        return HARNESS_EXIT_CODE;
+                    }
+                    0
+                }
+                None => {
+                    let _ = writeln!(
+                        err,
+                        "mayflybox completions needs bash, zsh, fish, or powershell"
+                    );
+                    2
+                }
+            },
+            _ => {
+                let _ = writeln!(err, "{}", COMPLETIONS_USAGE);
+                2
+            }
+        };
     }
     if args.is_empty() || args[0].as_os_str() != "run" {
         let _ = writeln!(err, "{}", USAGE);
@@ -208,13 +265,13 @@ pub fn cli_main(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> 
                 };
                 let bytes = raw.as_os_str().as_bytes();
                 let Some(colon) = bytes.iter().position(|&b| b == b':') else {
-                    let _ = writeln!(err, "mayfly run needs --ro-bind in HOST:SANDBOX form");
+                    let _ = writeln!(err, "mayflybox run needs --ro-bind in HOST:SANDBOX form");
                     return 2;
                 };
                 let host_bytes = &bytes[..colon];
                 let sandbox_bytes = &bytes[colon + 1..];
                 if host_bytes.is_empty() || sandbox_bytes.is_empty() {
-                    let _ = writeln!(err, "mayfly run needs --ro-bind in HOST:SANDBOX form");
+                    let _ = writeln!(err, "mayflybox run needs --ro-bind in HOST:SANDBOX form");
                     return 2;
                 }
                 let pair = (
@@ -230,7 +287,7 @@ pub fn cli_main(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> 
                         ro_binds.push(pair);
                     }
                     Err(detail) => {
-                        let _ = writeln!(err, "mayfly run refused --ro-bind, {}", detail);
+                        let _ = writeln!(err, "mayflybox run refused --ro-bind, {}", detail);
                         return 2;
                     }
                 }
@@ -284,7 +341,7 @@ pub fn cli_main(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> 
             }
             _ => {
                 if text.starts_with('-') && text.len() > 1 {
-                    let _ = writeln!(err, "mayfly run does not know the option {}", text);
+                    let _ = writeln!(err, "mayflybox run does not know the option {}", text);
                     let _ = writeln!(err, "{}", USAGE);
                     return 2;
                 }
@@ -297,13 +354,13 @@ pub fn cli_main(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> 
         command.remove(0);
     }
     if command.is_empty() {
-        let _ = writeln!(err, "mayfly run needs a command after --");
+        let _ = writeln!(err, "mayflybox run needs a command after --");
         return 2;
     }
     let root = match root {
         Some(root) => root,
         None => {
-            let _ = writeln!(err, "mayfly run needs a --root directory");
+            let _ = writeln!(err, "mayflybox run needs a --root directory");
             let _ = writeln!(err, "{}", USAGE);
             return 2;
         }
