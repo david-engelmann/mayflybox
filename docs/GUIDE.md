@@ -1,8 +1,8 @@
-# Mayfly Operator and Sandbox Architecture Guide
+# Mayflybox Operator and Sandbox Architecture Guide
 
-Mayfly is a disposable Linux namespace sandbox harness for autonomous agent tasks. Given a managed root directory and a command, Mayfly prepares a fresh sandbox directory, enters isolated Linux namespaces, pivots onto a read-only system view paired with dedicated private writable `/work` and `/tmp` `tmpfs` mounts, supervises the task under PID 1 init, prints one structured JSON `RunReport`, and incinerates the sandbox directory on exit.
+Mayflybox is a disposable Linux namespace sandbox harness for autonomous agent tasks. Given a managed root directory and a command, Mayflybox prepares a fresh sandbox directory, enters isolated Linux namespaces, pivots onto a read-only system view paired with dedicated private writable `/work` and `/tmp` `tmpfs` mounts, supervises the task under PID 1 init, prints one structured JSON `RunReport`, and incinerates the sandbox directory on exit.
 
-![mayfly architecture](assets/architecture.svg)
+![mayflybox architecture](assets/architecture.svg)
 
 ## 1. Isolation architecture and filesystem layout
 
@@ -22,11 +22,11 @@ On Linux (`x86_64` and `aarch64`), `NamespaceBackend` spawns each run inside fre
 
 Tasks start with zero access to host home directories or project trees outside the system binaries. Grant explicit read-only inputs with repeatable `--ro-bind` flags pairing a host source path and an absolute sandbox destination path separated by a colon.
 
-- **Host source checks** run before any sandbox directory is prepared or any orphan sweep runs. Mayfly inspects every source with `symlink_metadata` and refuses missing paths, symbolic links, FIFOs, sockets, and device nodes at `harness_error` (`exit 125`) with zero directory created.
+- **Host source checks** run before any sandbox directory is prepared or any orphan sweep runs. Mayflybox inspects every source with `symlink_metadata` and refuses missing paths, symbolic links, FIFOs, sockets, and device nodes at `harness_error` (`exit 125`) with zero directory created.
 - **Sandbox destination checks** require an absolute path without `.` or `..` segments, forbid reserved trees (`/`, `/.oldroot`, `/proc`, `/dev`, `/sys`, `/usr`, `/etc`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/tmp`, and `/work` itself) while allowing subpaths beneath `/work` (such as `/work/inputs`) or fresh top-level paths (such as `/inputs`), and forbid duplicate or overlapping destinations.
 
 ```sh
-mayfly run \
+mayflybox run \
   --root /tmp/mayfly-runs \
   --ro-bind ./dataset:/inputs \
   --ro-bind ./config.json:/work/ro/config.json \
@@ -35,14 +35,14 @@ mayfly run \
 
 ## 3. Environment scrubbing and `--allow-env`
 
-Mayfly scrubs the caller's environment before starting the task so ambient host credentials never leak into the sandbox.
+Mayflybox scrubs the caller's environment before starting the task so ambient host credentials never leak into the sandbox.
 
 - **Default allowlist** passes only `PATH` from the caller environment (plus `MAYFLY_SANDBOX=namespace` and `PYTHONCOERCECLOCALE=0`).
 - **Explicit `--allow-env KEY` replacement rule** replaces the default `PATH`-only list whenever one or more `--allow-env` flags are supplied. When your task needs both a custom variable and `PATH`, pass `--allow-env MY_VAR --allow-env PATH`. Any NUL byte in an allowlisted key or value is refused before spawn as a harness error.
 
 ```sh
 API_TOKEN='SYNTHETIC-TEST-VALUE-token' \
-  mayfly run \
+  mayflybox run \
   --root /tmp/mayfly-runs \
   --allow-env API_TOKEN \
   --allow-env PATH \
@@ -64,7 +64,7 @@ Because a task can itself exit with code `125` or `128 + S`, programmatic superv
 
 ## 5. Layered cleanup guarantees
 
-Mayfly uses three independent layers so disposable sandboxes do not accumulate under `--root`.
+Mayflybox uses three independent layers so disposable sandboxes do not accumulate under `--root`.
 
 1. **Supervisor teardown** removes `run-<id>` immediately after the child mount namespace exits (including on `SIGINT` or `SIGTERM` to the supervisor), recording `timings_ms.teardown` and `sandbox_removed`.
 2. **Detached janitor** watches a status pipe for unexpected supervisor death (such as `SIGKILL`) and removes the sandbox directory when no verified clean marker token stands.
@@ -72,14 +72,14 @@ Mayfly uses three independent layers so disposable sandboxes do not accumulate u
 
 ## 6. Running the bundled quickstarters
 
-Build the `mayfly` binary first so the helper executable is available, then run both quickstarters (`examples/quickstart.rs` and `examples/sandbox_walkthrough.py`) from a local checkout. On Linux hosts with unprivileged user namespaces enabled they run a full isolated sandbox task, and on macOS or hosts restricting unprivileged user namespaces they verify `RunSpec` construction and pre-prepare bound and bind validation cleanly.
+Build the `mayflybox` binary first so the helper executable is available, then run both quickstarters (`examples/quickstart.rs` and `examples/sandbox_walkthrough.py`) from a local checkout. On Linux hosts with unprivileged user namespaces enabled they run a full isolated sandbox task, and on macOS or hosts restricting unprivileged user namespaces they verify `RunSpec` construction and pre-prepare bound and bind validation cleanly.
 
 ```sh
-cargo build --bin mayfly
+cargo build --bin mayflybox
 cargo run --example quickstart
 python3 examples/sandbox_walkthrough.py
 ```
 
 ## 7. Optional composition with sibling tools
 
-Mayfly depends on zero sibling crates. In a composed host harness, `ironpost` evaluates proposed commands before execution, `nightlatch`'s `examples/redeem_wrapper.py` injects short-lived scoped tokens into `mayfly run --allow-env`, and `arvin` tracks progress proofs and spend ceilings across runs.
+Mayflybox depends on zero sibling crates. In a composed host harness, `ironpost` evaluates proposed commands before execution, `nightlatch`'s `examples/redeem_wrapper.py` injects short-lived scoped tokens into `mayflybox run --allow-env`, and `arvin` tracks progress proofs and spend ceilings across runs.

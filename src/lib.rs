@@ -1,4 +1,4 @@
-//! mayfly, a disposable sandbox harness for agent tasks.
+//! mayflybox, a disposable sandbox harness for agent tasks.
 //!
 //! A backend is anything that takes a RunSpec, runs one task in a
 //! disposable sandbox, and returns a RunReport. The runner and the

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" width="1200" height="480" role="img">
+  <defs>
+    <linearGradient id="mf-arch-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop class="s-bg0" offset="0%" stop-color="#f8fafc"/>
+      <stop class="s-bg1" offset="55%" stop-color="#f1f5f9"/>
+      <stop class="s-bg2" offset="100%" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <linearGradient id="mf-arch-accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#14b8a6"/>
+    </linearGradient>
+    <linearGradient id="mf-arch-panel" x1="0" y1="0" x2="0" y2="1">
+      <stop class="s-panel0" offset="0%" stop-color="#ffffff"/>
+      <stop class="s-panel1" offset="100%" stop-color="#f8fafc"/>
+    </linearGradient>
+    <pattern id="mf-arch-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#64748b" fill-opacity="0.12"/>
+    </pattern>
+  </defs>
+  <rect class="f-frame" x="4" y="4" width="1192" height="472" rx="18" fill="url(#mf-arch-bg)" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="4" y="4" width="1192" height="472" rx="18" fill="url(#mf-arch-grid)"/>
+  <path d="M 22 4.75 L 1178 4.75" stroke="url(#mf-arch-accent)" stroke-width="2.5" stroke-linecap="round"/>
+  <text class="t-title" x="44" y="46" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="20" font-weight="700" fill="#0f172a">Mayflybox Linux Namespace Sandbox and Three-Layer Cleanup Architecture</text>
+  <text class="t-muted" x="44" y="70" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="13" fill="#475569">Pre-prepare validation rejects bad bounds or symlinks before creating any directory and tears down after execution</text>
+
+  <rect class="f-panel" x="40" y="98" width="330" height="342" rx="14" fill="url(#mf-arch-panel)" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text class="t-title" x="60" y="128" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="14" font-weight="700" fill="#0f172a">1. Host Pre-Prepare + Spawn</text>
+  <text class="t-muted" x="60" y="148" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="12" fill="#475569">Zero directory created on caller refusal</text>
+
+  <rect class="f-card-hi" x="60" y="168" width="290" height="72" rx="9" fill="#ffffff" stroke="#94a3b8"/>
+  <text class="t-head" x="76" y="192" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="12.5" font-weight="700" fill="#1e293b">Bounds and --ro-bind Check</text>
+  <text class="t-body" x="76" y="212" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="11" fill="#334155">timeout/cpu &gt;= 1s | mem &gt;= 16MiB</text>
+  <text class="t-body" x="76" y="229" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="11" fill="#334155">symlink_metadata rejects links/FIFOs</text>
+
+  <rect class="f-card-hi" x="60" y="254" width="290" height="72" rx="9" fill="#ffffff" stroke="#94a3b8"/>
+  <text class="t-head" x="76" y="278" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="12.5" font-weight="700" fill="#1e293b">Environment Scrub</text>
+  <text class="t-body" x="76" y="298" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="11" fill="#334155">Default PATH only (or --allow-env)</text>
+  <text class="t-muted" x="76" y="315" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="11" fill="#475569">+ MAYFLY_SANDBOX=namespace</text>
+
+  <rect class="f-card-only" x="60" y="340" width="290" height="80" rx="9" fill="#ffffff" stroke="#8b5cf6"/>
+  <text class="t-purple" x="76" y="364" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="12.5" font-weight="700" fill="#6d28d9">unshare + PDEATHSIG</text>
+  <text class="t-body" x="76" y="384" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="11" fill="#334155">user, mnt, pid, uts, ipc, net (lo)</text>
+  <text class="t-muted" x="76" y="404" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="11.5" fill="#475569">--net opt-in shares host network</text>
+
+  <path d="M 374 268 L 414 268" stroke="#8b5cf6" stroke-width="2.2" stroke-linecap="round"/>
+  <polygon points="420,268 410,262 410,274" fill="#8b5cf6"/>
+
+  <rect x="426" y="98" width="356" height="342" rx="14" fill="url(#mf-arch-panel)" stroke="#8b5cf6" stroke-width="1.4"/>
+  <text class="t-purple" x="446" y="128" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="14" font-weight="700" fill="#6d28d9">2. PID 1 Init + pivot_root</text>
+  <text class="t-muted" x="446" y="148" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="11.5" fill="#475569">Old root detached and all task caps dropped</text>
+
+  <rect class="f-card-only" x="446" y="168" width="316" height="82" rx="9" fill="#ffffff" stroke="#14b8a6"/>
+  <text class="t-teal" x="462" y="192" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="12.5" font-weight="700" fill="#0f766e">Private Ephemeral Mounts</text>
+  <text class="t-body" x="462" y="212" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="11" fill="#334155">/work -&gt; dedicated writable tmpfs (cwd)</text>
+  <text class="t-body" x="462" y="232" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="11" fill="#334155">/tmp  -&gt; separate 01777 writable tmpfs</text>
+
+  <rect class="f-card" x="446" y="264" width="316" height="82" rx="9" fill="#ffffff" stroke="#cbd5e1"/>
+  <text class="t-title" x="462" y="288" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="12.5" font-weight="700" fill="#0f172a">Read-Only System + Host Binds</text>
+  <text class="t-body" x="462" y="308" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="11" fill="#334155">/usr, /etc, /bin.. -&gt; MOUNT_ATTR_RDONLY</text>
+  <text class="t-body" x="462" y="328" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="11" fill="#334155">--ro-bind + minimal /dev + /proc</text>
+
+  <rect class="f-card" x="446" y="360" width="316" height="60" rx="9" fill="#ffffff" stroke="#cbd5e1"/>
+  <text class="t-title" x="462" y="384" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="12.5" font-weight="700" fill="#0f172a">Supervised Task Child</text>
+  <text class="t-body" x="462" y="404" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="11" fill="#334155">RLIMIT_CPU, RLIMIT_AS, wall timeout</text>
+
+  <path d="M 786 268 L 826 268" stroke="#14b8a6" stroke-width="2.2" stroke-linecap="round"/>
+  <polygon points="832,268 822,262 822,274" fill="#14b8a6"/>
+
+  <rect x="838" y="98" width="322" height="342" rx="14" fill="url(#mf-arch-panel)" stroke="#14b8a6" stroke-width="1.3"/>
+  <text class="t-teal" x="858" y="128" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="14" font-weight="700" fill="#0f766e">3. Three-Layer Incineration</text>
+  <text class="t-muted" x="858" y="148" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="12" fill="#475569">Automatic run-&lt;id&gt; directory cleanup</text>
+
+  <rect class="f-card-only" x="858" y="168" width="282" height="74" rx="9" fill="#ffffff" stroke="#22c55e"/>
+  <text class="t-green" x="874" y="192" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="12.5" font-weight="700" fill="#15803d">Layer 1 - Supervisor Teardown</text>
+  <text class="t-body" x="874" y="212" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="12" fill="#334155">Removes run-&lt;id&gt; on normal exit,</text>
+  <text class="t-body" x="874" y="230" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="12" fill="#334155">timeout, SIGINT, or SIGTERM</text>
+
+  <rect class="f-card-only" x="858" y="256" width="282" height="74" rx="9" fill="#ffffff" stroke="#f59e0b"/>
+  <text class="t-amber" x="874" y="280" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="12.5" font-weight="700" fill="#b45309">Layer 2 - Detached Janitor</text>
+  <text class="t-body" x="874" y="300" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="12" fill="#334155">Watches runner pipe, checks marker</text>
+  <text class="t-body" x="874" y="318" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="12" fill="#334155">token, and sweeps on SIGKILL</text>
+
+  <rect class="f-card-only" x="858" y="344" width="282" height="76" rx="9" fill="#ffffff" stroke="#38bdf8"/>
+  <text class="t-blue" x="874" y="368" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="12.5" font-weight="700" fill="#0369a1">Layer 3 - Next-Run Sweep</text>
+  <text class="t-body" x="874" y="388" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="12" fill="#334155">Checks provenance + /proc liveness</text>
+  <text class="t-body" x="874" y="406" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="12" fill="#334155">and sweeps stale orphans</text>
+</svg>

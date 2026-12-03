@@ -1,6 +1,12 @@
 # Changelog
 
-All notable changes to mayfly are recorded in this file.
+All notable changes to mayflybox (formerly mayfly) are recorded in this file.
+
+## 0.3.0 on 2026-12-03
+
+- Renamed the published Rust crate, library, and CLI binary from `mayfly` to `mayflybox` while preserving in-sandbox guest compatibility (`hostname` `mayfly`, `MAYFLY_SANDBOX=namespace`, `"backend": "namespace"`, `.mayfly-provenance`, `.mayfly-clean-`, and `MAYFLY_INTERNAL_TOKEN`) under `MF-18`.
+- Isolated `codepoint_scan` into an unpublished `crates/codepoint_scan` workspace member, enabled Crates.io OIDC trusted publishing in `release.yml`, and added `[package.metadata.binstall]` plus a checksum-verifying Linux POSIX `install.sh` and `SHA256SUMS.txt` under `MF-18`.
+- Added `mayflybox completions` (`bash`, `zsh`, `fish`, `powershell`), the `mdBook` operator handbook under `book/` deployed via `.github/workflows/docs.yml`, `docs/README.md`, `examples/README.md`, and adaptive light and dark SVGs under `MF-18`.
 
 ## 0.2.1 on 2026-11-30
 

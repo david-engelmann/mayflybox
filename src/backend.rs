@@ -62,7 +62,7 @@ pub fn helper_exe() -> PathBuf {
     if let Some(path) = HELPER_EXE.get() {
         return path.clone();
     }
-    std::env::current_exe().unwrap_or_else(|_| PathBuf::from("mayfly"))
+    std::env::current_exe().unwrap_or_else(|_| PathBuf::from("mayflybox"))
 }
 
 /// Point helper_exe at the built mayfly binary, for a test

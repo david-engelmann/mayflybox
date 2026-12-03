@@ -1,30 +1,36 @@
+[workspace]
+members = [".", "crates/codepoint_scan"]
+default-members = [".", "crates/codepoint_scan"]
+resolver = "2"
+
 [package]
-name = "mayfly"
-version = "0.2.1"
+name = "mayflybox"
+version = "0.3.0"
 edition = "2021"
 rust-version = "1.91"
-default-run = "mayfly"
+default-run = "mayflybox"
 description = "Runs one command in a disposable directory with a scrubbed environment and the network off by default, mirrors the command's exit code, and deletes the directory when the command ends."
 license = "MIT"
 readme = "README.md"
-repository = "https://github.com/david-engelmann/mayfly"
-homepage = "https://github.com/david-engelmann/mayfly"
-documentation = "https://github.com/david-engelmann/mayfly#readme"
+repository = "https://github.com/david-engelmann/mayflybox"
+homepage = "https://david-engelmann.github.io/mayflybox/"
+documentation = "https://docs.rs/mayflybox"
 keywords = ["sandbox", "namespace", "isolation", "linux", "agent"]
 categories = ["command-line-utilities", "os::linux-apis"]
-exclude = [".github/**"]
+exclude = [".github/**", "book/**", "crates/**", "docs/assets/*-dark.svg", "docs/assets/*-light.svg", "docs/assets/social-card.*", "install.sh"]
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/{ name }-v{ version }-{ target }.{ archive-format }"
+bin-dir = "{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
 
 [lib]
-name = "mayfly"
+name = "mayflybox"
 path = "src/lib.rs"
 
 [[bin]]
-name = "mayfly"
-path = "src/bin/mayfly.rs"
-
-[[bin]]
-name = "codepoint_scan"
-path = "src/bin/codepoint_scan.rs"
+name = "mayflybox"
+path = "src/bin/mayflybox.rs"
 
 [dependencies]
 serde_json = { version = "1", features = ["preserve_order"] }
