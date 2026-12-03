@@ -1,6 +1,6 @@
-# Contributing to Mayfly
+# Contributing to Mayflybox
 
-Thank you for contributing to `mayfly`. Read [README.md](README.md), [CONTRACT.md](CONTRACT.md), and [AGENTS.md](AGENTS.md) before making changes so every pull request preserves the guarantees and conventions of the repository.
+Thank you for contributing to `mayflybox`. Read [README.md](README.md), [CONTRACT.md](CONTRACT.md), and [AGENTS.md](AGENTS.md) before making changes so every pull request preserves the guarantees and conventions of the repository.
 
 ## Toolchain and prerequisites
 
@@ -26,11 +26,11 @@ Every pull request must pass the full local gate with zero warnings before revie
 
 ```sh
 cargo test --locked
-cargo run --locked --bin codepoint_scan -- .
+cargo run --locked -p codepoint_scan -- .
 cargo fmt --all --check
 cargo clippy --locked --all-targets -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps
-cargo build --locked --bin mayfly && cargo run --example quickstart && python3 examples/sandbox_walkthrough.py
+cargo build --locked --bin mayflybox && cargo run --example quickstart && python3 examples/sandbox_walkthrough.py
 ```
 
 ## Copy, typography, and sanitization rules

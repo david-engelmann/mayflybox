@@ -1,4 +1,4 @@
-//! Self-contained Rust quickstart for mayfly.
+//! Self-contained Rust quickstart for mayflybox.
 //!
 //! Demonstrates backend registry inspection, RunSpec construction, pre-prepare
 //! resource-bound and read-only-bind validation on every Unix platform, and a
@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use mayfly::{backend_names, get_backend, Outcome, RunSpec, TIMEOUT_FLOOR_SECONDS};
+use mayflybox::{backend_names, get_backend, Outcome, RunSpec, TIMEOUT_FLOOR_SECONDS};
 
 struct TempDir(PathBuf);
 
@@ -51,7 +51,7 @@ fn is_executable_file(path: &Path) -> bool {
 
 #[cfg(target_os = "linux")]
 fn resolve_mayfly_helper() -> Option<PathBuf> {
-    for var in ["MAYFLY_BIN", "CARGO_BIN_EXE_mayfly"] {
+    for var in ["MAYFLYBOX_BIN", "MAYFLY_BIN", "CARGO_BIN_EXE_mayflybox"] {
         if let Some(val) = std::env::var_os(var) {
             let path = PathBuf::from(val);
             if is_executable_file(&path) {
@@ -61,7 +61,7 @@ fn resolve_mayfly_helper() -> Option<PathBuf> {
     }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(target_dir) = exe.parent().and_then(Path::parent) {
-            let sibling = target_dir.join("mayfly");
+            let sibling = target_dir.join("mayflybox");
             if is_executable_file(&sibling) {
                 return Some(sibling);
             }
@@ -69,7 +69,7 @@ fn resolve_mayfly_helper() -> Option<PathBuf> {
     }
     if let Some(path_var) = std::env::var_os("PATH") {
         for dir in std::env::split_paths(&path_var) {
-            let candidate = dir.join("mayfly");
+            let candidate = dir.join("mayflybox");
             if is_executable_file(&candidate) {
                 return Some(candidate);
             }
@@ -79,7 +79,7 @@ fn resolve_mayfly_helper() -> Option<PathBuf> {
 }
 
 #[cfg(target_os = "linux")]
-fn is_host_namespace_refusal(report: &mayfly::RunReport) -> bool {
+fn is_host_namespace_refusal(report: &mayflybox::RunReport) -> bool {
     let text = format!(
         "{}\n{}",
         report.error.as_deref().unwrap_or(""),
@@ -97,7 +97,7 @@ pub fn run_quickstart() -> Result<(), Box<dyn std::error::Error>> {
     let backend = get_backend("namespace")?;
     println!("1. resolved backend={}", backend.name());
 
-    let temp = TempDir::create("mayfly-quickstart")?;
+    let temp = TempDir::create("mayflybox-quickstart")?;
     let run_root = temp.0.join("runs");
     std::fs::create_dir_all(&run_root)?;
 
@@ -138,9 +138,9 @@ pub fn run_quickstart() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "linux")]
     {
         let helper = resolve_mayfly_helper().ok_or(
-            "executable mayfly helper binary not found; run `cargo build --bin mayfly` first",
+            "executable mayflybox helper binary not found; run `cargo build --bin mayflybox` first",
         )?;
-        mayfly::set_helper_exe(&helper);
+        mayflybox::set_helper_exe(&helper);
         let input_file = temp.0.join("greeting.txt");
         std::fs::write(&input_file, "hello from mayfly quickstart\n")?;
 

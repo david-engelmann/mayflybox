@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone standard-library CLI walkthrough for mayfly.
+"""Standalone standard-library CLI walkthrough for mayflybox.
 
 Exercises version inspection, pre-prepare bound refusal (exit 2), pre-prepare
 read-only bind validation (exit 125 with JSON RunReport), and on Linux hosts
@@ -19,22 +19,23 @@ import sys
 import tempfile
 
 
-def resolve_mayfly_bin(explicit: str | None) -> str:
+def resolve_mayflybox_bin(explicit: str | None) -> str:
     if explicit:
         return explicit
-    env_bin = os.environ.get("CARGO_BIN_EXE_mayfly")
-    if env_bin:
-        return env_bin
+    for env_key in ("CARGO_BIN_EXE_mayflybox", "CARGO_BIN_EXE_mayfly"):
+        env_bin = os.environ.get(env_key)
+        if env_bin:
+            return env_bin
     repo_root = Path(__file__).resolve().parent.parent
     for profile in ("debug", "release"):
-        candidate = repo_root / "target" / profile / "mayfly"
+        candidate = repo_root / "target" / profile / "mayflybox"
         if candidate.is_file() and os.access(candidate, os.X_OK):
             return str(candidate)
-    found = shutil.which("mayfly")
+    found = shutil.which("mayflybox")
     if found:
         return found
     raise RuntimeError(
-        "mayfly binary not found; build with `cargo build --bin mayfly` or pass --mayfly-bin"
+        "mayflybox binary not found; build with `cargo build --bin mayflybox` or pass --mayflybox-bin"
     )
 
 
@@ -51,37 +52,37 @@ def is_host_namespace_refusal(report: dict[str, object]) -> bool:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="sandbox_walkthrough.py",
-        description="Run a standalone CLI disposable-sandbox walkthrough with mayfly.",
+        description="Run a standalone CLI disposable-sandbox walkthrough with mayflybox.",
     )
     parser.add_argument(
+        "--mayflybox-bin",
         "--mayfly-bin",
+        dest="mayflybox_bin",
         default=None,
-        help="Path to the mayfly binary (defaults to CARGO_BIN_EXE_mayfly, target/debug, or PATH)",
+        help="Path to the mayflybox binary (defaults to CARGO_BIN_EXE_mayflybox, target/debug, or PATH)",
     )
     ns = parser.parse_args(argv)
-    mayfly_bin = resolve_mayfly_bin(ns.mayfly_bin)
+    mayflybox_bin = resolve_mayflybox_bin(ns.mayflybox_bin)
 
-    # 1. Verify --version
     ver = subprocess.run(
-        [mayfly_bin, "--version"],
+        [mayflybox_bin, "--version"],
         stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         check=False,
     )
-    if ver.returncode != 0 or not ver.stdout.startswith("mayfly "):
+    if ver.returncode != 0 or not ver.stdout.startswith("mayflybox "):
         raise RuntimeError(f"unexpected --version output: {ver.stdout!r} {ver.stderr!r}")
     print("1.", ver.stdout.strip())
 
-    with tempfile.TemporaryDirectory(prefix="mayfly-walkthrough-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="mayflybox-walkthrough-") as tmp:
         tmp_dir = Path(tmp)
         run_root = tmp_dir / "runs"
         run_root.mkdir()
 
-        # 2. Pre-prepare CLI bound floor refusal (--timeout 0 -> exit 2, no report)
         bad_timeout = subprocess.run(
             [
-                mayfly_bin,
+                mayflybox_bin,
                 "run",
                 "--root",
                 str(run_root),
@@ -101,11 +102,10 @@ def main(argv: list[str] | None = None) -> int:
         assert list(run_root.glob("run-*")) == []
         print("2. --timeout 0 refused at CLI parse (exit 2)")
 
-        # 3. Pre-prepare --ro-bind missing source refusal (exit 125 with JSON RunReport)
         missing_src = tmp_dir / "does-not-exist.txt"
         bad_bind = subprocess.run(
             [
-                mayfly_bin,
+                mayflybox_bin,
                 "run",
                 "--root",
                 str(run_root),
@@ -126,7 +126,6 @@ def main(argv: list[str] | None = None) -> int:
         assert list(run_root.glob("run-*")) == []
         print("3. missing --ro-bind source refused with harness_error (exit 125)")
 
-        # 4. On Linux, run an isolated task with --ro-bind and --allow-env
         if sys.platform.startswith("linux"):
             host_input = tmp_dir / "greeting.txt"
             host_input.write_text("hello from host ro-bind\n", encoding="utf-8")
@@ -135,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
             env["DEMO_SCRUBBED"] = "SYNTHETIC-TEST-VALUE-scrubbed"
             live = subprocess.run(
                 [
-                    mayfly_bin,
+                    mayflybox_bin,
                     "run",
                     "--root",
                     str(run_root),

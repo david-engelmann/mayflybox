@@ -1,5 +1,5 @@
 name: Feature or contract proposal
-description: Propose a standalone sandbox capability, backend feature, or contract amendment for mayfly
+description: Propose a standalone sandbox capability, backend feature, or contract amendment for mayflybox
 title: "[proposal] "
 labels: ["enhancement"]
 body:
@@ -11,7 +11,7 @@ body:
     id: problem
     attributes:
       label: Operational problem or use case
-      description: Describe the concrete host or agent workflow this change enables while keeping `mayfly` standalone
+      description: Describe the concrete host or agent workflow this change enables while keeping `mayflybox` standalone
     validations:
       required: true
   - type: textarea
