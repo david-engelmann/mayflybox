@@ -22,6 +22,7 @@ pub struct TailBuffer {
 }
 
 impl TailBuffer {
+    /// An empty tail with the standard limit.
     pub fn new() -> TailBuffer {
         TailBuffer {
             buf: Mutex::new(Vec::new()),
@@ -29,6 +30,7 @@ impl TailBuffer {
         }
     }
 
+    /// Append a chunk of the stream.
     pub fn feed(&self, chunk: &[u8]) {
         let mut buf = self.buf.lock().unwrap();
         buf.extend_from_slice(chunk);
@@ -46,6 +48,7 @@ impl TailBuffer {
         }
     }
 
+    /// The kept tail, decoded as text.
     pub fn text(&self) -> String {
         let raw = {
             let buf = self.buf.lock().unwrap();

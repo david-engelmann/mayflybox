@@ -30,26 +30,45 @@ use std::sync::Arc;
 
 use crate::{now, py_os_error, py_os_error_path, strerror};
 
+/// The mount(2) flag for a bind mount.
 pub const MS_BIND: u64 = 4096;
+/// The mount(2) flag that applies a change to a whole mount subtree.
 pub const MS_REC: u64 = 16384;
+/// The mount(2) propagation flag that makes a mount private.
 pub const MS_PRIVATE: u64 = 1 << 18;
+/// The mount(2) flag that changes the flags of a standing mount.
 pub const MS_REMOUNT: u64 = 32;
+/// The mount(2) flag for a read-only mount.
 pub const MS_RDONLY: u64 = 1;
+/// The umount2(2) flag for a lazy detach.
 pub const MNT_DETACH: i32 = 2;
 
+/// The prctl(2) option that sets the signal a child gets when its parent dies.
 pub const PR_SET_PDEATHSIG: i32 = 1;
+/// The prctl(2) option that drops a capability from the bounding set.
 pub const PR_CAPBSET_DROP: i32 = 24;
+/// The capset(2) header version the init uses.
 pub const CAPSET_VERSION_3: u32 = 0x20080522;
+/// The directory descriptor value that names the current working directory.
 pub const AT_FDCWD: i32 = -100;
+/// The mount_setattr(2) flag that applies a change to a whole subtree.
 pub const AT_RECURSIVE: u32 = 0x8000;
+/// The mount_setattr(2) attribute for read-only.
 pub const MOUNT_ATTR_RDONLY: u64 = 0x0001;
+/// The pivot_root(2) syscall number on each supported architecture.
 pub const SYS_PIVOT_ROOT: &[(&str, i64)] = &[("x86_64", 155), ("aarch64", 41)];
+/// The mount_setattr(2) syscall number on each supported architecture.
 pub const SYS_MOUNT_SETATTR: &[(&str, i64)] = &[("x86_64", 442), ("aarch64", 442)];
 
+/// The exit status the init returns when the sandbox fails before the task starts.
 pub const RESERVED_EXIT: i32 = 125;
+/// The hostname inside the sandbox.
 pub const HOSTNAME: &str = "mayfly";
+/// The device files the prepared root provides under /dev.
 pub const DEVICE_FILES: [&str; 5] = ["null", "zero", "full", "random", "urandom"];
+/// The directories the prepared root creates at its top level.
 pub const ROOT_DIRS: [&str; 7] = ["usr", "etc", "dev", "proc", "sys", "work", "tmp"];
+/// The top level host directories the prepared root mirrors when the host has them.
 pub const LINKED_DIRS: [&str; 4] = ["bin", "sbin", "lib", "lib64"];
 
 fn arch_name() -> &'static str {
@@ -144,6 +163,7 @@ fn real_mount_path_opts(
     }
 }
 
+/// Call mount(2) with a source, target, filesystem type, flags, and mount data.
 pub fn real_mount_opts(
     source: Option<&str>,
     target: &str,
@@ -160,6 +180,7 @@ pub fn real_mount_opts(
     )
 }
 
+/// Call mount(2) with no mount data.
 pub fn real_mount(
     source: Option<&str>,
     target: &str,
@@ -468,6 +489,9 @@ pub fn assemble_root_with(rootfs: &Path, mounts: &MountFn) -> Result<bool, Strin
     assemble_root_with_binds(rootfs, &[], mounts, &adapt)
 }
 
+/// Build the prepared root under the root filesystem path, with no caller-granted
+/// read-only binds. The host system directories are still bind mounted and remounted
+/// read-only.
 pub fn assemble_root(rootfs: &Path) -> Result<bool, String> {
     assemble_root_os(rootfs, &[])
 }

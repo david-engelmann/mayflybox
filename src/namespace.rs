@@ -41,8 +41,10 @@ use crate::{
     TailBuffer, Timings,
 };
 
+/// The shape of the provenance writer seam, a path and the text to write there.
 pub type ProvenanceWriter = dyn Fn(&Path, &str) -> io::Result<()> + Send + Sync;
 
+/// The Linux namespace sandbox backend.
 pub struct NamespaceBackend {
     /// The unshare program the box is built with. new()
     /// resolves it through the path search, and
@@ -237,6 +239,7 @@ struct RunContext<'a> {
 }
 
 impl NamespaceBackend {
+    /// A backend that finds unshare through the path search.
     pub fn new() -> NamespaceBackend {
         NamespaceBackend {
             unshare_path: which("unshare"),
@@ -245,6 +248,7 @@ impl NamespaceBackend {
         }
     }
 
+    /// A backend that uses the unshare program at the given path, or none.
     pub fn with_unshare_path(unshare_path: Option<PathBuf>) -> NamespaceBackend {
         NamespaceBackend {
             unshare_path,
@@ -253,6 +257,7 @@ impl NamespaceBackend {
         }
     }
 
+    /// The backend name the report prints.
     pub fn name(&self) -> &'static str {
         "namespace"
     }
@@ -414,6 +419,7 @@ impl NamespaceBackend {
         timings.teardown = Some(ms_since(phase));
     }
 
+    /// Run the spec in a fresh sandbox and return its report.
     pub fn run(&self, spec: &RunSpec) -> RunReport {
         let wall = now();
         // The bounds of MF-13 are enforced here, in one place

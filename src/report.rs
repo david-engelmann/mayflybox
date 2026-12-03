@@ -95,10 +95,15 @@ impl RunSpec {
 /// None, never a measured-looking zero.
 #[derive(Debug, Clone, Default)]
 pub struct Timings {
+    /// The prepare phase, in milliseconds.
     pub prepare: Option<f64>,
+    /// The start phase, in milliseconds.
     pub start: Option<f64>,
+    /// The task phase, in milliseconds.
     pub task: Option<f64>,
+    /// The teardown phase, in milliseconds.
     pub teardown: Option<f64>,
+    /// The whole run, in milliseconds.
     pub total: Option<f64>,
 }
 
@@ -108,14 +113,20 @@ pub struct Timings {
 /// mistyped phase is a compile error and never a missing key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Phase {
+    /// The host side creation of the sandbox directory.
     Prepare,
+    /// From the spawn of the sandbox processes to the started event the init reports.
     Start,
+    /// From the started event to the task done event.
     Task,
+    /// From the task done event to the removal of the sandbox directory.
     Teardown,
+    /// The whole run.
     Total,
 }
 
 impl Phase {
+    /// Every phase, in the order the report prints them.
     pub const ALL: [Phase; 5] = [
         Phase::Prepare,
         Phase::Start,
@@ -124,6 +135,7 @@ impl Phase {
         Phase::Total,
     ];
 
+    /// The key the report prints for the phase.
     pub fn name(&self) -> &'static str {
         match self {
             Phase::Prepare => "prepare",
@@ -136,6 +148,7 @@ impl Phase {
 }
 
 impl Timings {
+    /// The timing of one phase.
     pub fn get(&self, phase: Phase) -> Option<f64> {
         match phase {
             Phase::Prepare => self.prepare,
@@ -146,6 +159,7 @@ impl Timings {
         }
     }
 
+    /// Set the timing of one phase.
     pub fn set(&mut self, phase: Phase, value: Option<f64>) {
         match phase {
             Phase::Prepare => self.prepare = value,
@@ -163,7 +177,9 @@ impl Timings {
 /// does not name cannot be built.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
+    /// The task ran, and its exit code or signal is in the report.
     Task,
+    /// The harness failed, before or after the task started, and the error field says why.
     HarnessError,
 }
 
@@ -233,6 +249,7 @@ pub struct RunReport {
 }
 
 impl RunReport {
+    /// Start a report for one run.
     pub fn new(
         backend: &str,
         run_id: &str,
@@ -274,6 +291,7 @@ impl RunReport {
         report
     }
 
+    /// Render the report as the pretty JSON the command line prints.
     pub fn to_json(&self) -> String {
         let mut timings: Vec<(String, JsonValue)> = Vec::new();
         for phase in Phase::ALL {

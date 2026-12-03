@@ -52,7 +52,9 @@ pub const HARNESS_EXIT_CODE: i32 = 125;
 /// of the backend run method on the library surface, so both
 /// surfaces refuse the same values.
 pub const TIMEOUT_FLOOR_SECONDS: u64 = 1;
+/// The smallest CPU time bound a run accepts, in seconds.
 pub const MAX_CPU_FLOOR_SECONDS: u64 = 1;
+/// The smallest memory bound a run accepts, in bytes.
 pub const MAX_MEMORY_FLOOR_BYTES: u64 = 16777216;
 
 /// The highest processor ceiling whose limit pair the harness
