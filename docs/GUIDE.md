@@ -82,4 +82,4 @@ python3 examples/sandbox_walkthrough.py
 
 ## 7. Optional composition with sibling tools
 
-Mayfly depends on zero sibling crates. In a composed host harness, `portcullis` evaluates proposed commands before execution, `deadbolt`'s `examples/redeem_wrapper.py` injects short-lived scoped tokens into `mayfly run --allow-env`, and `arvin` tracks progress proofs and spend ceilings across runs.
+Mayfly depends on zero sibling crates. In a composed host harness, `ironpost` evaluates proposed commands before execution, `nightlatch`'s `examples/redeem_wrapper.py` injects short-lived scoped tokens into `mayfly run --allow-env`, and `arvin` tracks progress proofs and spend ceilings across runs.
