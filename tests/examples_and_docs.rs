@@ -212,8 +212,8 @@ fn operator_guide_and_contract_amendment_satisfy_mf16() {
         "cargo build --bin mayfly",
         "examples/quickstart.rs",
         "examples/sandbox_walkthrough.py",
-        "portcullis",
-        "deadbolt",
+        "ironpost",
+        "nightlatch",
         "arvin",
     ] {
         assert!(guide.contains(needle), "docs/GUIDE.md missing {needle:?}");

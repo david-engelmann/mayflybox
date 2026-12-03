@@ -65,8 +65,8 @@ This is the output of a successful Linux run, and it is the same on every such r
 | mayfly does | mayfly does not |
 | --- | --- |
 | Run one command in a fresh namespace sandbox under a root you name, under its own init | Use a hypervisor, a micro-VM, or a GPU |
-| Scrub the environment, passing only the variables named with `--allow-env` | Decide whether a command may run, which is the portcullis question |
-| Give the task a network namespace with only the loopback, unless `--net` shares the host network | Hold or release credentials, which is the deadbolt question |
+| Scrub the environment, passing only the variables named with `--allow-env` | Decide whether a command may run, which is the ironpost question |
+| Give the task a network namespace with only the loopback, unless `--net` shares the host network | Hold or release credentials, which is the nightlatch question |
 | Mirror the task exit code and print a run report as JSON | Run the sandbox on macOS or Windows, where only the run spec and pre-prepare checks run |
 | Remove the sandbox directory when the command ends, with the next run under the same root sweeping identifiable orphans once their processes are confirmed dead | Let the task write to the host system directories, which it sees through read only binds |
 
@@ -76,8 +76,8 @@ If both the supervisor and the janitor die before the run records its provenance
 
 Mayfly depends on none of these. The [Optional composition](#optional-composition) section shows how a host can combine them.
 
-- [ironpost](https://github.com/david-engelmann/ironpost), the portcullis tool call firewall, decides whether a proposed command may run before mayfly runs it.
-- [nightlatch](https://github.com/david-engelmann/nightlatch), the deadbolt secrets broker, releases a scoped credential that a run receives through `--allow-env`.
+- [ironpost](https://github.com/david-engelmann/ironpost), the tool call firewall, decides whether a proposed command may run before mayfly runs it.
+- [nightlatch](https://github.com/david-engelmann/nightlatch), the secrets broker, releases a scoped credential that a run receives through `--allow-env`.
 - [arvin](https://github.com/david-engelmann/arvin) keeps an agent run on a staged cutoff, and a host can tear a sandbox down when kill latches.
 - [hookdoctor](https://github.com/david-engelmann/hookdoctor) reports which hooks in an agent harness fire, stay silent, or fire without effect.
 
@@ -467,7 +467,7 @@ mayfly run --root /tmp/mayfly-runs --ro-bind ./corpus:/inputs --ro-bind ./policy
 
 ### Optional composition
 
-Mayfly is completely standalone and depends on zero sibling packages. In hosts that combine multiple tools, `portcullis` evaluates whether a proposed command may run, `deadbolt` redeems any approved scoped credential and passes only the target variable into `mayfly run --allow-env`, and `arvin` tracks progress proofs and spend ceilings across runs.
+Mayfly is completely standalone and depends on zero sibling packages. In hosts that combine multiple tools, `ironpost` evaluates whether a proposed command may run, `nightlatch` redeems any approved scoped credential and passes only the target variable into `mayfly run --allow-env`, and `arvin` tracks progress proofs and spend ceilings across runs.
 
 ## Guides and examples
 
