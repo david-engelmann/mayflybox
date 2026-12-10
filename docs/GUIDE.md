@@ -41,12 +41,12 @@ Mayflybox scrubs the caller's environment before starting the task so ambient ho
 - **Explicit `--allow-env KEY` replacement rule** replaces the default `PATH`-only list whenever one or more `--allow-env` flags are supplied. When your task needs both a custom variable and `PATH`, pass `--allow-env MY_VAR --allow-env PATH`. Any NUL byte in an allowlisted key or value is refused before spawn as a harness error.
 
 ```sh
-API_TOKEN='SYNTHETIC-TEST-VALUE-token' \
+WORKSPACE_MODE=batch \
   mayflybox run \
   --root /tmp/mayfly-runs \
-  --allow-env API_TOKEN \
+  --allow-env WORKSPACE_MODE \
   --allow-env PATH \
-  -- /bin/sh -c 'test -n "$API_TOKEN"'
+  -- /bin/sh -c 'test -n "$WORKSPACE_MODE"'
 ```
 
 ## 4. Resource bounds and exit codes
