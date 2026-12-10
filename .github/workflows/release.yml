@@ -99,7 +99,19 @@ jobs:
           chmod 0755 dist/stage/mayflybox
           cp README.md LICENSE SECURITY.md CHANGELOG.md dist/stage/
           tar -czf "dist/${asset}.tar.gz" -C dist/stage mayflybox README.md LICENSE SECURITY.md CHANGELOG.md
-          (cd dist && sha256sum "${asset}.tar.gz" > "${asset}.tar.gz.sha256")
+          python - <<'PY'
+          import hashlib, os, pathlib
+          ver = pathlib.Path("Cargo.toml").read_text(encoding="utf-8")
+          import tomllib
+          v = tomllib.loads(ver)["package"]["version"]
+          target = os.environ["TARGET"]
+          name = f"mayflybox-v{v}-{target}.tar.gz"
+          p = pathlib.Path("dist") / name
+          digest = hashlib.sha256(p.read_bytes()).hexdigest()
+          (pathlib.Path("dist") / f"{name}.sha256").write_text(f"{digest}  {name}\n", encoding="utf-8", newline="\n")
+          PY
+        env:
+          TARGET: ${{ matrix.target }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: release-${{ matrix.target }}
@@ -141,11 +153,11 @@ jobs:
         with:
           path: release-assets
           merge-multiple: true
-      - name: Generate combined SHA256SUMS.txt
+      - name: Assemble SHA256SUMS.txt
         shell: bash
         run: |
-          (cd release-assets && sha256sum *.tar.gz | tr -d '\r' > ../SHA256SUMS.txt)
-          mv SHA256SUMS.txt release-assets/SHA256SUMS.txt
+          cat release-assets/*.sha256 | tr -d '\r' | sort -k2 > release-assets/SHA256SUMS.txt
+          test -s release-assets/SHA256SUMS.txt
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
         with:
           subject-path: release-assets/*.tar.gz
