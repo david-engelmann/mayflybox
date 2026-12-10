@@ -1,6 +1,6 @@
 # Read-Only Binds and Environment Scrubbing
 
-Mayflybox denies access to host files and environment secrets by default (`MF-5`, `MF-6`, `MF-14`). Callers opt in selectively per run.
+Mayflybox hides caller working trees and environment secrets by default while keeping read-only system runtime trees such as `/etc` and `/usr` mounted read-only (`MF-5`, `MF-6`, `MF-14`). Callers opt in to extra host inputs and environment variables selectively per run.
 
 ## Explicit read-only host mounts (`--ro-bind`)
 

@@ -544,30 +544,21 @@ pub fn handle_request_line(line: &str) -> Option<String> {
     }
     let req_id = id?;
     let response = match method {
-        "initialize" => {
-            let client_ver = obj
-                .get("params")
-                .and_then(Value::as_object)
-                .and_then(|p| p.get("protocolVersion"))
-                .and_then(Value::as_str)
-                .filter(|v| !v.is_empty())
-                .unwrap_or(PROTOCOL_VERSION);
-            rpc_result(
-                req_id,
-                json!({
-                    "protocolVersion": client_ver,
-                    "capabilities": {
-                        "tools": {
-                            "listChanged": false
-                        }
-                    },
-                    "serverInfo": {
-                        "name": "mayflybox",
-                        "version": env!("CARGO_PKG_VERSION"),
+        "initialize" => rpc_result(
+            req_id,
+            json!({
+                "protocolVersion": PROTOCOL_VERSION,
+                "capabilities": {
+                    "tools": {
+                        "listChanged": false
                     }
-                }),
-            )
-        }
+                },
+                "serverInfo": {
+                    "name": "mayflybox",
+                    "version": env!("CARGO_PKG_VERSION"),
+                }
+            }),
+        ),
         "ping" => {
             if let Some(params) = obj.get("params").and_then(Value::as_object) {
                 if let Err(msg) = reject_unknown_keys(params, &[]) {

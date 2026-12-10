@@ -134,6 +134,9 @@ def _lex_segments(command: str) -> tuple[list[list[str]], list[str]]:
             while i < n:
                 c = command[i]
                 if c == "\\":
+                    if i + 1 < n and command[i + 1] == "\n":
+                        i += 2
+                        continue
                     if i + 1 < n:
                         cur_tok.append(command[i + 1])
                         i += 2
@@ -205,6 +208,9 @@ def _lex_segments(command: str) -> tuple[list[list[str]], list[str]]:
             while i < n:
                 c = command[i]
                 if c == "\\":
+                    if i + 1 < n and command[i + 1] == "\n":
+                        i += 2
+                        continue
                     if i + 1 < n:
                         cur_tok.append(command[i + 1])
                         i += 2
@@ -220,6 +226,9 @@ def _lex_segments(command: str) -> tuple[list[list[str]], list[str]]:
                     cur_tok.append(c)
                     i += 1
         elif ch == "\\":
+            if i + 1 < n and command[i + 1] == "\n":
+                i += 2
+                continue
             has_tok = True
             if i + 1 < n:
                 cur_tok.append(command[i + 1])

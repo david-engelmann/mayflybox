@@ -1,6 +1,6 @@
 # Cross-Platform Inspection and MCP
 
-Unlike `mayflybox run` which isolates workloads on Linux `x86_64` and `aarch64`, the inspection and MCP subcommands run identically across Linux, macOS, and Windows without creating directories or spawning children (`MF-20`).
+Unlike `mayflybox run` which isolates workloads on Linux `x86_64` and `aarch64`, the inspection and MCP subcommands run identically across Linux and macOS (and Windows via WSL2 Linux) without creating directories or spawning children (`MF-20`).
 
 ## CLI inspection commands
 

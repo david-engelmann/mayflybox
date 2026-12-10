@@ -52,8 +52,12 @@ jobs:
 
           if ref_type == "tag":
               assert ref_name == expected, f"tag {ref_name!r} != {expected!r}"
-          elif tag_input:
+          if tag_input:
+              import subprocess
               assert tag_input == expected, f"input tag {tag_input!r} != {expected!r}"
+              tag_sha = subprocess.check_output(["git", "rev-parse", f"{tag_input}^{{commit}}"], text=True).strip()
+              head_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+              assert tag_sha == head_sha, f"checked out HEAD {head_sha} != {tag_input} ({tag_sha})"
           print(f"verified release parity for {expected}")
           PY
       - name: Install release target and build tools

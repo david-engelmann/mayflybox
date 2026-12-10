@@ -426,7 +426,7 @@ fn mf20_mcp_server_and_config_enforce_readonly_and_strict_json() {
     assert_eq!(exact_limit_line.len(), 1024 * 1024);
 
     let requests = [
-        r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}"#.to_string(),
+        r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"1999-01-01"}}"#.to_string(),
         r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#.to_string(),
         r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#.to_string(),
         r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"mayflybox_backends","arguments":{}}}"#.to_string(),
@@ -470,7 +470,10 @@ fn mf20_mcp_server_and_config_enforce_readonly_and_strict_json() {
         .collect();
     // Notification at index 1 produces no output -> 16 responses.
     assert_eq!(lines.len(), 16, "{lines:#?}");
-    assert!(lines[0].contains("\"serverInfo\""));
+    assert!(
+        lines[0].contains("\"serverInfo\"")
+            && lines[0].contains("\"protocolVersion\":\"2024-11-05\"")
+    );
     assert!(lines[1].contains("mayflybox_doctor") && lines[1].contains("mayflybox_explain"));
     assert!(!lines[1].contains("mayflybox_run"));
     assert!(lines[2].contains("\\\"namespace\\\""));
@@ -552,6 +555,7 @@ fn mf20_plugins_skill_and_fail_closed_pretooluse_hooks() {
         r#"{"tool_name":"Bash","tool_input":{"command":"mkfifo /tmp/runs/.mayfly-clean-abcd"}}"#,
         r#"{"tool_name":"Bash","tool_input":{"command":"rm -rf /tmp/runs/run-*"}}"#,
         r#"{"tool_name":"Bash","tool_input":{"command":"rmdir /tmp/runs/run-1"}}"#,
+        r#"{"tool_name":"Bash","tool_input":{"command":"mayflybox run --root /tmp/r \\\n--net -- /bin/true"}}"#,
     ] {
         let out = run_hook(denied);
         assert_eq!(out.status.code(), Some(0), "{denied}");

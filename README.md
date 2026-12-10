@@ -8,7 +8,7 @@
 
 Runs one command in a disposable directory with a scrubbed environment and the network off by default, mirrors the command's exit code, and deletes the directory when the command ends.
 
-Mayflybox gives one autonomous agent task a single-shot Linux namespace sandbox (`x86_64` and `aarch64`), pivots onto a locked read-only host view with private writable `/work` and `/tmp` `tmpfs` mounts, prints one JSON `RunReport` with measured phase timings, and incinerates the sandbox directory across three independent cleanup layers. On macOS, Windows, and Linux development hosts, cross-platform `doctor`, `explain`, and stdio `mcp` subcommands validate bounds, `--ro-bind` paths, and orphan roots strictly read-only without creating directories or spawning children.
+Mayflybox gives one autonomous agent task a single-shot Linux namespace sandbox (`x86_64` and `aarch64`), pivots onto a locked read-only host view with private writable `/work` and `/tmp` `tmpfs` mounts, prints one JSON `RunReport` with measured phase timings, and incinerates the sandbox directory across three independent cleanup layers. On Linux and macOS development hosts (and Windows under WSL2 Linux), `doctor`, `explain`, and stdio `mcp` subcommands validate bounds, `--ro-bind` paths, and orphan roots strictly read-only without creating directories or spawning children.
 
 [![CI](https://github.com/david-engelmann/mayflybox/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/mayflybox/actions/workflows/ci.yml) [![Portability](https://github.com/david-engelmann/mayflybox/actions/workflows/portability.yml/badge.svg)](https://github.com/david-engelmann/mayflybox/actions/workflows/portability.yml) [![Crates.io](https://img.shields.io/crates/v/mayflybox.svg)](https://crates.io/crates/mayflybox) [![Docs.rs](https://docs.rs/mayflybox/badge.svg)](https://docs.rs/mayflybox) [![Handbook](https://img.shields.io/badge/handbook-twelve--chapters-8b5cf6.svg)](https://david-engelmann.github.io/mayflybox/) [![Release v0.4.0](https://img.shields.io/github/v/release/david-engelmann/mayflybox)](https://github.com/david-engelmann/mayflybox/releases/tag/v0.4.0) [![Linux x86_64 and aarch64](https://img.shields.io/badge/linux-x86__64%20%7C%20aarch64-8b5cf6.svg)](Cargo.toml) [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -25,7 +25,7 @@ Mayflybox gives one autonomous agent task a single-shot Linux namespace sandbox 
 | Run one command in a fresh Linux namespace sandbox under a root you name, under its own init | Use a hypervisor, a micro-VM, or a GPU |
 | Scrub the environment, passing only caller keys named with `--allow-env` | Decide whether a command may run, which is the `ironpost` question |
 | Give the task a network namespace with only loopback down, unless `--net` opts in | Hold or release credentials, which is the `nightlatch` question |
-| Run `doctor`, `explain`, `mcp`, and pre-prepare bind/bound checks across Linux, macOS, and Windows | Execute Linux namespaces on macOS or Windows hosts |
+| Run `doctor`, `explain`, `mcp`, and pre-prepare bind/bound checks across Linux and macOS | Execute Linux namespaces on macOS hosts without Linux |
 | Remove the sandbox through supervisor, janitor pipe, and next-run orphan sweep | Let a task write to host system trees or plant `--ro-bind` symlinks |
 
 If both the supervisor and the janitor die while a run is still killed before its provenance is written, an empty `run-<id>` directory can remain behind and needs manual removal, as `MF-12` notes.
@@ -87,7 +87,7 @@ mayflybox run --root /tmp/mayfly-runs -- /bin/echo hello from the sandbox
 }
 ```
 
-From a fresh clone on any OS, run the bundled Rust quickstart example and Python walkthrough to verify backend resolution and pre-prepare validation (`timeout=0` and missing `--ro-bind` refusal) without needing Linux privileges on macOS or Windows.
+From a fresh clone on Linux or macOS, run the bundled Rust quickstart example and Python walkthrough to verify backend resolution and pre-prepare validation (`timeout=0` and missing `--ro-bind` refusal) without needing Linux privileges on macOS.
 
 ```sh
 cargo build -q --bin mayflybox
@@ -138,7 +138,7 @@ mayflybox run --root /tmp/mayfly-runs \
 
 ## MCP and Hooks
 
-Run read-only diagnostics, preflight checks, and stdio JSON-RPC 2.0 MCP tools identically across Linux, macOS, and Windows without mutating directories or revealing caller environment values.
+Run read-only diagnostics, preflight checks, and stdio JSON-RPC 2.0 MCP tools identically across Linux and macOS (plus Windows via WSL2 Linux) without mutating directories or revealing caller environment values.
 
 ```sh
 mayflybox doctor --root /tmp/mayfly-runs --format json
@@ -190,7 +190,7 @@ Mayflybox is completely standalone with zero dependencies on sibling tools. In c
 
 ## Status
 
-The namespace backend works today on Linux `x86_64` and `aarch64`, and cross-platform `doctor`, `explain`, and `mcp` run on Linux, macOS, and Windows. A run builds its sandbox, supervises the task, prints the report, and tears the sandbox down, and interrupting the command still tears the sandbox down.
+The namespace backend works today on Linux `x86_64` and `aarch64`, and cross-platform `doctor`, `explain`, and `mcp` run on Linux and macOS (and Windows via WSL2 Linux). A run builds its sandbox, supervises the task, prints the report, and tears the sandbox down, and interrupting the command still tears the sandbox down.
 
 Mayflybox is not a micro-VM and there is no hypervisor backend. Isolation rests on Linux namespaces and the prepared root with private `tmpfs` mounts at `/work` and `/tmp`, optional `--ro-bind` read-only mounts checked with `symlink_metadata`, and caller resource bounds, with no GPU support. Where the supervisor and janitor die unexpectedly, the next run under the same root sweeps the directory away once provenance matches and `/proc` confirms no live PID references it. Every Linux capture above was taken inside a user namespace that refused a fresh `proc` mount, leaving `proc_mounted` at `false` and `sandbox_removed` truthfully reported per run.
 
