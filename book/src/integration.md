@@ -15,4 +15,4 @@ mayflybox completions powershell > mayflybox.ps1
 
 ## Composing `mayflybox` in an agent loop
 
-In a defense-in-depth supervisor, `arvin` checks run stage health, `ironpost` gates the proposed command, `nightlatch` injects any required scoped token into `--allow-env`, and `mayflybox` executes the command inside a fresh namespace sandbox that vanishes on exit.
+In a defense-in-depth supervisor, `arvin` checks run stage health, `ironpost` gates the proposed command, `nightlatch` injects any required scoped token into `--allow-env`, and `mayflybox` executes the command inside a fresh namespace sandbox that vanishes on exit. Read the runnable walkthrough and CI specification in [Four-Tool Suite Composition](./suite-composition.md) and [`examples/suite-composition/run.py`](https://github.com/david-engelmann/mayflybox/blob/main/examples/suite-composition/run.py).

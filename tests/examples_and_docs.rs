@@ -797,6 +797,7 @@ fn mf18_contract_docs_index_examples_index_and_handbook_are_clean() {
     for rel in [
         "docs/README.md",
         "examples/README.md",
+        "examples/suite-composition/README.md",
         "book/src/README.md",
         "book/src/guide.md",
         "book/src/architecture.md",
@@ -808,6 +809,7 @@ fn mf18_contract_docs_index_examples_index_and_handbook_are_clean() {
         "book/src/inspection-and-mcp.md",
         "book/src/plugins-and-hooks.md",
         "book/src/integration.md",
+        "book/src/suite-composition.md",
         "book/src/security.md",
     ] {
         let p = repo_root().join(rel);
@@ -815,4 +817,14 @@ fn mf18_contract_docs_index_examples_index_and_handbook_are_clean() {
         assert_clean_prose(&p, &text);
         assert_sanitized(&p, &text);
     }
+
+    let compose_script = repo_root().join("examples/suite-composition/run.py");
+    let compose_workflow = repo_root().join(".github/workflows/suite-composition.yml");
+    let script_text = std::fs::read_to_string(&compose_script).expect("suite run.py exists");
+    let wf_text = std::fs::read_to_string(&compose_workflow).expect("suite-composition.yml exists");
+    assert!(script_text.contains("cutoff"));
+    assert!(script_text.contains("redeem_refused"));
+    assert!(wf_text.contains("runs-on: ubuntu-24.04"));
+    assert!(wf_text.contains("examples/suite-composition/run.py"));
+    assert!(wf_text.contains("persist-credentials: false"));
 }
