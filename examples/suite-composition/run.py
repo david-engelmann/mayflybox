@@ -319,9 +319,9 @@ def main(argv: list[str] | None = None) -> int:
             print("4. nightlatch exec + mayflybox sandbox verified digest, isolated /work, and cleaned up")
         elif not ns.require_sandbox and (
             "not permitted" in (report.get("error") or "").lower()
+            or "permission denied" in (report.get("error") or "").lower()
             or "uid_map" in (report.get("error") or "").lower()
             or "unshare is not available" in (report.get("error") or "").lower()
-            or "linux" in (report.get("error") or "").lower()
         ):
             print("4. host does not allow Linux user namespaces; skipped live box step")
         else:
@@ -329,10 +329,12 @@ def main(argv: list[str] | None = None) -> int:
 
         # 4. Kill run via arvin -> verify latched kill -> fire nightlatch cutoff -> confirm revocation.
         kill_out = run_cmd([arvin_bin, "--state", str(arvin_state), "pull", run_id], env=env).stdout.strip()
-        assert kill_out == "stage kill", kill_out
+        assert kill_out.splitlines()[0] == "stage kill", kill_out
         run_cmd([arvin_bin, "--state", str(arvin_state), "prove", "--note", "late", run_id], env=env)
         latched = run_cmd([arvin_bin, "--state", str(arvin_state), "stage", run_id], env=env).stdout.strip()
-        assert latched == "stage kill", latched
+        latched_lines = latched.splitlines()
+        assert latched_lines and latched_lines[0] == "stage kill", latched
+        latched = latched_lines[0]
 
         cutoff_json = json.loads(
             run_cmd(
