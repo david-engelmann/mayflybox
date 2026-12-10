@@ -1,6 +1,6 @@
 # Examples
 
-Runnable Rust, Python, benchmark, and hook recipes shipped with `mayflybox` (`v0.4.0`).
+Runnable Rust, Python, benchmark, and hook recipes shipped with `mayflybox` (`v0.4.1`).
 
 ## Quickstarters
 

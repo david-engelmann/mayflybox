@@ -19,7 +19,7 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "codepoint_scan"
-version = "0.4.0"
+version = "0.4.1"
 
 [[package]]
 name = "const-oid"
@@ -118,7 +118,7 @@ checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
 name = "mayflybox"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "getrandom",
  "libc",

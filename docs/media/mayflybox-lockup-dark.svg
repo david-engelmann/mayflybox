@@ -6,7 +6,7 @@
   <circle cx="104" cy="105" r="7" fill="#a78bfa"/>
   <text x="208" y="88" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="42" font-weight="700" fill="#f1f5f9">mayflybox</text>
   <rect x="466" y="54" width="84" height="28" rx="14" fill="#2e2459" stroke="#a78bfa" stroke-width="1.2"/>
-  <text x="508" y="73" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="14" font-weight="700" fill="#ddd6fe">v0.4.0</text>
+  <text x="508" y="73" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="14" font-weight="700" fill="#ddd6fe">v0.4.1</text>
   <text x="208" y="124" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="18" fill="#94a3b8">Disposable Linux namespace sandboxes built for one agent task and incinerated on exit</text>
   <rect x="208" y="148" width="166" height="32" rx="8" fill="#103b2c" stroke="#34d399" stroke-width="1"/>
   <text x="291" y="169" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="12" font-weight="600" fill="#34d399">pivot_root + cap drop</text>

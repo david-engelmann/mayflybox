@@ -1,6 +1,6 @@
 {
   "name": "mayflybox",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Read-only sandbox preflight inspector, root orphan auditor, and MCP server for disposable Linux namespace sandboxes.",
   "author": {
     "name": "david-engelmann"

@@ -234,11 +234,11 @@ fn readme_install_avoids_third_party_bare_crate_and_links_guides() {
     assert_clean_prose(&readme_path, &readme);
     assert_sanitized(&readme_path, &readme);
 
-    // Mechanical consequence of obligation MF-21 advancing mayflybox release tag link to v0.4.0.
+    // Mechanical consequence of v0.4.1 patch release parity.
     for required in [
         "cargo install mayflybox",
         "cargo binstall mayflybox",
-        "https://github.com/david-engelmann/mayflybox/releases/tag/v0.4.0",
+        "https://github.com/david-engelmann/mayflybox/releases/tag/v0.4.1",
         "install.sh",
         "cargo install --path .",
         "[docs/GUIDE.md](docs/GUIDE.md)",
@@ -307,9 +307,9 @@ fn python_sandbox_walkthrough_runs_end_to_end() {
         "sandbox_walkthrough.py failed ({:?}): stdout={stdout} stderr={stderr}",
         output.status.code()
     );
-    // Mechanical consequence of obligation MF-21 advancing CLI version output to 0.4.0.
+    // Mechanical consequence of v0.4.1 patch release parity.
     for needle in [
-        "1. mayflybox 0.4.0",
+        "1. mayflybox 0.4.1",
         "2. --timeout 0 refused at CLI parse (exit 2)",
         "3. missing --ro-bind source refused with harness_error (exit 125)",
     ] {
@@ -344,7 +344,7 @@ fn python_sandbox_walkthrough_runs_end_to_end() {
         "sandbox_walkthrough.py --mayfly-bin failed: {}",
         String::from_utf8_lossy(&compat.stderr)
     );
-    assert!(String::from_utf8_lossy(&compat.stdout).contains("1. mayflybox 0.4.0"));
+    assert!(String::from_utf8_lossy(&compat.stdout).contains("1. mayflybox 0.4.1"));
 }
 
 #[test]
@@ -396,13 +396,13 @@ fn visual_assets_contributing_and_issue_forms_satisfy_mf17() {
         .expect("negative SVG root check");
     assert!(!reject_notsvg.status.success());
 
-    // Mechanical consequence of obligation MF-21 advancing hero.svg version badge to v0.4.0.
+    // Mechanical consequence of v0.4.1 patch release parity.
     let hero_svg =
         std::fs::read_to_string(repo_root().join("docs/assets/hero.svg")).expect("hero.svg");
     assert!(
         hero_svg.contains("51a2b1241885")
             && hero_svg.contains("104.36")
-            && hero_svg.contains(">v0.4.0</text>")
+            && hero_svg.contains(">v0.4.1</text>")
             && hero_svg.contains("mayflybox")
     );
     let arch_svg = std::fs::read_to_string(repo_root().join("docs/assets/architecture.svg"))
@@ -736,8 +736,8 @@ fn visual_assets_contributing_and_issue_forms_satisfy_mf17() {
                 "name: Bug report",
                 "SECURITY.md",
                 "mayflybox --version",
-                // Mechanical consequence of obligation MF-21 advancing bug_report.yml placeholder to mayflybox 0.4.0.
-                "placeholder: \"mayflybox 0.4.0\"",
+                // Mechanical consequence of v0.4.1 patch release parity.
+                "placeholder: \"mayflybox 0.4.1\"",
             ][..],
         ),
         (

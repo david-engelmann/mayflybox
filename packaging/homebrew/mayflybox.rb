@@ -1,7 +1,7 @@
 class Mayflybox < Formula
   desc "Disposable Linux namespace sandbox for single-command agent tasks"
   homepage "https://david-engelmann.github.io/mayflybox/"
-  version "0.4.0"
+  version "0.4.1"
   license "MIT"
 
   depends_on :linux

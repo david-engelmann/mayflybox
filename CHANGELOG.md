@@ -2,6 +2,11 @@
 
 All notable changes to mayflybox (formerly mayfly) are recorded in this file.
 
+## 0.4.1 on 2026-12-10
+
+- Published the Homebrew formula tap under `david-engelmann/homebrew-tap` and wired `.github/workflows/homebrew-tap.yml` to update `Formula/mayflybox.rb` automatically on release publication.
+- Switched Linux release binaries to `cargo-zigbuild` targeting GNU libc `2.28` (`debian:12`, `rockylinux:9`, `amazonlinux:2023`, and `ubuntu:22.04`), added `.claude-plugin/marketplace.json` and plugin icon metadata passing `claude plugin validate .` cleanly, added OpenGraph social metadata to the operator handbook, and updated release provenance attestations to cover `release-assets/*` including `SHA256SUMS.txt`.
+
 ## 0.4.0 on 2026-12-09
 
 - Hardened supply-chain security under `MF-19` with `deny.toml`, `.codexignore`, `.github/dependabot.yml`, 40-character hexadecimal SHA-pinned Node-24 workflows, `cargo deny` CI checks, SLSA build provenance attestations in `release.yml`, stricter 64-hex and atomic staging in `install.sh`, `packaging/homebrew/mayflybox.rb`, and `examples/bench.rs`.

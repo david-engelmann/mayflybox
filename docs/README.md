@@ -1,6 +1,6 @@
 # Documentation
 
-Index of documentation, contracts, and rendered media shipped with `mayflybox` (`v0.4.0`).
+Index of documentation, contracts, and rendered media shipped with `mayflybox` (`v0.4.1`).
 
 ## Primary guides
 
