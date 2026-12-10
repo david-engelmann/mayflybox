@@ -48,6 +48,12 @@ jobs:
           mkdir -p "${HOME}/.cache"
           XDG_CACHE_HOME="${HOME}/.cache" cargo anneal setup
 
+      - name: Enable unprivileged user namespaces on Ubuntu 24.04 runner
+        run: |
+          uname -a
+          command -v bwrap || echo "bwrap not installed"
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: Run passing, failing, and build.rs network-probe checks inside mayflybox
         run: |
           set +e
