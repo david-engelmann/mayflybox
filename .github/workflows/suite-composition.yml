@@ -1,0 +1,53 @@
+name: Suite Composition
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    name: Four-tool composition (ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: "1.91.1"
+      - name: Build mayflybox binary
+        run: cargo build --release --locked --bin mayflybox
+      - name: Download and SHA-256 verify companion suite binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN_DIR="${RUNNER_TEMP}/suite-bins"
+          mkdir -p "$BIN_DIR"
+          download_tool() {
+            local repo="$1" tag="$2" bin="$3"
+            local base="https://github.com/david-engelmann/${repo}/releases/download/${tag}"
+            local archive="${repo}-${tag}-x86_64-unknown-linux-gnu.tar.gz"
+            curl -fsSL "${base}/SHA256SUMS.txt" -o "${BIN_DIR}/${repo}-SHA256SUMS.txt"
+            curl -fsSL "${base}/${archive}" -o "${BIN_DIR}/${archive}"
+            (cd "$BIN_DIR" && grep " ${archive}\$" "${repo}-SHA256SUMS.txt" | sha256sum -c -)
+            tar -xzf "${BIN_DIR}/${archive}" -C "$BIN_DIR"
+            chmod +x "${BIN_DIR}/${bin}"
+          }
+          download_tool arvin v0.4.1 arvin
+          download_tool ironpost v0.4.1 ironpost
+          download_tool nightlatch v0.5.0 nightlatch
+      - name: Allow unprivileged user namespaces on ubuntu-24.04
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - name: Run four-tool suite composition end to end
+        run: |
+          python3 examples/suite-composition/run.py \
+            --arvin-bin "${RUNNER_TEMP}/suite-bins/arvin" \
+            --ironpost-bin "${RUNNER_TEMP}/suite-bins/ironpost" \
+            --nightlatch-bin "${RUNNER_TEMP}/suite-bins/nightlatch" \
+            --mayflybox-bin ./target/release/mayflybox \
+            --require-sandbox

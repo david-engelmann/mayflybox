@@ -6,6 +6,7 @@ Runnable Rust, Python, benchmark, and hook recipes shipped with `mayflybox` (`v0
 
 - [quickstart.rs](quickstart.rs) builds a `RunSpec`, tests pre-prepare validation on any host, and executes a disposable namespace task on Linux (`cargo run --example quickstart`).
 - [sandbox_walkthrough.py](sandbox_walkthrough.py) exercises `mayflybox --version`, parse refusals, `--ro-bind` errors, and isolated execution on Linux (`python3 examples/sandbox_walkthrough.py`).
+- [suite-composition/run.py](suite-composition/run.py) ([guide](suite-composition/README.md)) runs the end-to-end four-tool composition across `arvin`, `ironpost`, `nightlatch`, and `mayflybox`, including `cutoff` revocation on `arvin pull` (`kill`).
 
 ## Benchmarks and hooks
 

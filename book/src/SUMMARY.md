@@ -12,4 +12,5 @@
 - [Cross-Platform Inspection & MCP](./inspection-and-mcp.md)
 - [Agent Plugins & Fail-Closed Hooks](./plugins-and-hooks.md)
 - [Contracts & Integration](./integration.md)
+- [Four-Tool Suite Composition](./suite-composition.md)
 - [Security & Disclosure](./security.md)

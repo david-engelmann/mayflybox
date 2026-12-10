@@ -182,7 +182,7 @@ Full Linux namespace workload figures below were recorded across 25 repeated run
   <img alt="mayflybox safety stack" src="docs/media/safety-stack-dark.svg">
 </picture>
 
-Mayflybox is completely standalone with zero dependencies on sibling tools. In composed runtimes, [ironpost](https://github.com/david-engelmann/ironpost) evaluates tool-call policy before launch, [nightlatch](https://github.com/david-engelmann/nightlatch) redeems scoped credentials into `mayflybox run --allow-env`, [arvin](https://github.com/david-engelmann/arvin) escalates stalled runs along a deterministic cutoff ladder, and [hookdoctor](https://github.com/david-engelmann/hookdoctor) audits hook telemetry.
+Mayflybox is completely standalone with zero dependencies on sibling tools. In composed runtimes, [ironpost](https://github.com/david-engelmann/ironpost) evaluates tool-call policy before launch, [nightlatch](https://github.com/david-engelmann/nightlatch) redeems scoped credentials into `mayflybox run --allow-env`, [arvin](https://github.com/david-engelmann/arvin) escalates stalled runs along a deterministic cutoff ladder, and [hookdoctor](https://github.com/david-engelmann/hookdoctor) audits hook telemetry. Follow the runnable four-tool recipe in [Four-Tool Suite Composition](https://david-engelmann.github.io/mayflybox/suite-composition.html) ([book/src/suite-composition.md](book/src/suite-composition.md)) and [examples/suite-composition/run.py](examples/suite-composition/run.py).
 
 ## Guides and examples
 
