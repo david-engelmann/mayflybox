@@ -11,5 +11,6 @@
 - [Wire Formats & CLI Reference](./formats.md)
 - [Cross-Platform Inspection & MCP](./inspection-and-mcp.md)
 - [Agent Plugins & Fail-Closed Hooks](./plugins-and-hooks.md)
+- [Isolating Google Anneal](./anneal.md)
 - [Contracts & Integration](./integration.md)
 - [Security & Disclosure](./security.md)

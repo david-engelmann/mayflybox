@@ -1,0 +1,120 @@
+name: Anneal Recipe
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  anneal-ubuntu-24-04:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: "1.91.1"
+
+      - name: Verify Cargo.toml and Cargo.lock have no anneal dependency
+        run: |
+          if grep -iE 'anneal' Cargo.toml Cargo.lock; then
+            echo "unexpected anneal dependency in Cargo.toml or Cargo.lock"
+            exit 1
+          fi
+
+      - name: Build mayflybox
+        run: cargo build --release --locked
+
+      - name: Cache cargo-anneal v0.2.0-alpha.17 binary and setup cache
+        id: anneal-cache
+        uses: actions/cache@0057852bfaa89a567130a889f774658b08dac7a2
+        with:
+          path: |
+            ~/.cargo/bin/cargo-anneal
+            ~/.cache/anneal
+          key: anneal-v0.2.0-alpha.17-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Install cargo-anneal 0.2.0-alpha.17
+        if: steps.anneal-cache.outputs.cache-hit != 'true'
+        run: cargo install --locked cargo-anneal --version 0.2.0-alpha.17
+
+      - name: Run cargo anneal setup outside mayflybox (network on)
+        run: |
+          mkdir -p "${HOME}/.cache"
+          XDG_CACHE_HOME="${HOME}/.cache" cargo anneal setup
+
+      - name: Run passing, failing, and build.rs network-probe checks inside mayflybox
+        run: |
+          set +e
+          MAYFLY_BIN="$PWD/target/release/mayflybox"
+          RUNNER="$PWD/examples/anneal/run_anneal_in_mayflybox.sh"
+          chmod +x "$RUNNER"
+
+          # 1. Passing fixture crate inside mayflybox (network off, ro cache, /work artifacts)
+          MAYFLYBOX_BIN="$MAYFLY_BIN" ANNEAL_CACHE_HOME="${HOME}/.cache" \
+            "$RUNNER" verify > pass_report.json 2> pass_stderr.txt
+          pass_rc=$?
+          echo "=== PASS exit code: $pass_rc ==="
+          cat pass_report.json
+          cat pass_stderr.txt
+          if [ "$pass_rc" -ne 0 ]; then
+            echo "expected exit code 0 for passing anneal fixture, got $pass_rc"
+            exit 1
+          fi
+
+          # Assert receipt parses and elaboration_sandbox is not unsandboxed
+          python3 - <<'PY' || exit 1
+          import json, sys
+          report = json.load(open("pass_report.json"))
+          assert report["outcome"] == "task", report
+          assert report["task_exit_code"] == 0, report
+          receipt = json.loads(report["stdout_tail"])
+          sandbox = receipt.get("elaboration_sandbox")
+          print("Observed elaboration_sandbox:", sandbox)
+          print("Observed receipt status:", receipt.get("status"))
+          print("Observed taint_reasons:", receipt.get("taint_reasons"))
+          assert sandbox in ("linux_bwrap", "linux_landlock_seccomp"), f"unexpected elaboration_sandbox: {sandbox!r}"
+          assert sandbox != "none", "elaboration_sandbox must not be unsandboxed"
+          PY
+
+          # 2. Failing proof variant must mirror exit code 1
+          MAYFLYBOX_BIN="$MAYFLY_BIN" ANNEAL_CACHE_HOME="${HOME}/.cache" \
+            "$RUNNER" --fail-proof verify > fail_report.json 2> fail_stderr.txt
+          fail_rc=$?
+          echo "=== FAIL exit code: $fail_rc ==="
+          cat fail_report.json
+          if [ "$fail_rc" -ne 1 ]; then
+            echo "expected exit code 1 for failing anneal proof, got $fail_rc"
+            exit 1
+          fi
+          python3 - <<'PY' || exit 1
+          import json
+          report = json.load(open("fail_report.json"))
+          assert report["outcome"] == "task", report
+          assert report["task_exit_code"] == 1, report
+          PY
+
+          # 3. Planted outbound TCP call in build.rs must fail inside mayflybox
+          MAYFLYBOX_BIN="$MAYFLY_BIN" ANNEAL_CACHE_HOME="${HOME}/.cache" \
+            "$RUNNER" probe-net > net_report.json 2> net_stderr.txt
+          net_rc=$?
+          echo "=== PROBE-NET exit code: $net_rc ==="
+          cat net_report.json
+          if [ "$net_rc" -eq 0 ]; then
+            echo "expected planted network call in build.rs to fail inside mayflybox"
+            exit 1
+          fi
+          python3 - <<'PY' || exit 1
+          import json
+          report = json.load(open("net_report.json"))
+          assert report["outcome"] == "task", report
+          assert report["task_exit_code"] != 0, report
+          stderr_tail = report.get("stderr_tail", "")
+          assert "blocked_build_rs_network:" in stderr_tail, stderr_tail
+          assert ("Network is unreachable" in stderr_tail or "unreachable" in stderr_tail.lower() or "Permission denied" in stderr_tail), stderr_tail
+          PY
