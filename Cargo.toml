@@ -38,4 +38,4 @@ getrandom = "0.4"
 libc = "0.2"
 
 [dev-dependencies]
-sha2 = "0.10"
+sha2 = "0.11"
