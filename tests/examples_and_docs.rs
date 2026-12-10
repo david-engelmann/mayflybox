@@ -111,7 +111,11 @@ fn check_prose_violations(text: &str) -> Vec<String> {
             }
             continue;
         }
-        if in_fence || trimmed.starts_with("<!--") {
+        // Mechanical consequence of obligation MF-21 permitting standalone HTML picture and source tags on their own lines in README.md.
+        if in_fence
+            || trimmed.starts_with("<!--")
+            || (trimmed.starts_with('<') && trimmed.ends_with('>'))
+        {
             continue;
         }
         let cleaned = if trimmed.starts_with('|') {
@@ -229,11 +233,11 @@ fn readme_install_avoids_third_party_bare_crate_and_links_guides() {
     assert_clean_prose(&readme_path, &readme);
     assert_sanitized(&readme_path, &readme);
 
-    // Mechanical consequence of obligation MF-18 renaming mayfly -> mayflybox at v0.3.0.
+    // Mechanical consequence of obligation MF-21 advancing mayflybox release tag link to v0.4.0.
     for required in [
         "cargo install mayflybox",
         "cargo binstall mayflybox",
-        "https://github.com/david-engelmann/mayflybox/releases/tag/v0.3.0",
+        "https://github.com/david-engelmann/mayflybox/releases/tag/v0.4.0",
         "install.sh",
         "cargo install --path .",
         "[docs/GUIDE.md](docs/GUIDE.md)",
@@ -302,8 +306,9 @@ fn python_sandbox_walkthrough_runs_end_to_end() {
         "sandbox_walkthrough.py failed ({:?}): stdout={stdout} stderr={stderr}",
         output.status.code()
     );
+    // Mechanical consequence of obligation MF-21 advancing CLI version output to 0.4.0.
     for needle in [
-        "1. mayflybox 0.3.0",
+        "1. mayflybox 0.4.0",
         "2. --timeout 0 refused at CLI parse (exit 2)",
         "3. missing --ro-bind source refused with harness_error (exit 125)",
     ] {
@@ -338,7 +343,7 @@ fn python_sandbox_walkthrough_runs_end_to_end() {
         "sandbox_walkthrough.py --mayfly-bin failed: {}",
         String::from_utf8_lossy(&compat.stderr)
     );
-    assert!(String::from_utf8_lossy(&compat.stdout).contains("1. mayflybox 0.3.0"));
+    assert!(String::from_utf8_lossy(&compat.stdout).contains("1. mayflybox 0.4.0"));
 }
 
 #[test]
@@ -390,12 +395,13 @@ fn visual_assets_contributing_and_issue_forms_satisfy_mf17() {
         .expect("negative SVG root check");
     assert!(!reject_notsvg.status.success());
 
+    // Mechanical consequence of obligation MF-21 advancing hero.svg version badge to v0.4.0.
     let hero_svg =
         std::fs::read_to_string(repo_root().join("docs/assets/hero.svg")).expect("hero.svg");
     assert!(
         hero_svg.contains("51a2b1241885")
             && hero_svg.contains("104.36")
-            && hero_svg.contains(">v0.3.0</text>")
+            && hero_svg.contains(">v0.4.0</text>")
             && hero_svg.contains("mayflybox")
     );
     let arch_svg = std::fs::read_to_string(repo_root().join("docs/assets/architecture.svg"))
@@ -403,13 +409,13 @@ fn visual_assets_contributing_and_issue_forms_satisfy_mf17() {
     assert!(arch_svg.contains("Watches runner pipe, checks marker"));
     assert!(!arch_svg.contains("status pipe"));
 
-    // Mechanical consequence of obligation MF-18 renaming mayfly -> mayflybox at v0.3.0
-    // and publishing mayflybox on crates.io and docs.rs (licensing shields.io/crates/).
+    // Mechanical consequence of obligation MF-21 adopting adaptive HTML picture embeds under docs/media/ and demo capture in README.md.
     let readme = std::fs::read_to_string(repo_root().join("README.md")).expect("README.md");
     for needle in [
-        "![mayflybox overview](docs/assets/hero.svg)",
-        "![mayflybox architecture](docs/assets/architecture.svg)",
-        "![mayflybox safety stack](docs/assets/safety-stack.svg)",
+        "docs/media/mayflybox-lockup-dark.svg",
+        "docs/media/how-it-works-dark.svg",
+        "docs/media/safety-stack-dark.svg",
+        "docs/media/demo.gif",
         "## Architecture",
         "ci.yml/badge.svg",
         "portability.yml/badge.svg",
@@ -729,7 +735,8 @@ fn visual_assets_contributing_and_issue_forms_satisfy_mf17() {
                 "name: Bug report",
                 "SECURITY.md",
                 "mayflybox --version",
-                "placeholder: \"mayflybox 0.3.0\"",
+                // Mechanical consequence of obligation MF-21 advancing bug_report.yml placeholder to mayflybox 0.4.0.
+                "placeholder: \"mayflybox 0.4.0\"",
             ][..],
         ),
         (
