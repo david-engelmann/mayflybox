@@ -1,17 +1,18 @@
-# Mayflybox Documentation Index
+# Documentation
 
-This directory holds the operator and sandbox architecture guide and adaptive SVG visual diagrams for `mayflybox`.
+Index of documentation, contracts, and rendered media shipped with `mayflybox` (`v0.4.0`).
 
-## Documents and references
+## Primary guides
 
-- [GUIDE.md](GUIDE.md), the single-page operator and sandbox architecture guide covering Linux namespace isolation, private writable `/work` and `/tmp` `tmpfs` mounts, `--ro-bind` read-only host mounts, environment scrubbing, resource bounds, exit codes, and three-layer cleanup.
-- [Operator Handbook](../book/src/SUMMARY.md), the multi-chapter `mdBook` manual published at [david-engelmann.github.io/mayflybox](https://david-engelmann.github.io/mayflybox/).
-- [CONTRACT.md](../CONTRACT.md), the complete obligation specification from `MF-1` through `MF-18`.
-- [examples/README.md](../examples/README.md), runnable Rust and Python sandbox quickstarters with captured outputs.
+- [Operator Handbook (`book/`)](../book/src/README.md) holds the twelve-chapter reference rendered to [GitHub Pages](https://david-engelmann.github.io/mayflybox/).
+- [Operator Guide](GUIDE.md) covers namespaces, prepared roots, `--ro-bind`, `--allow-env`, resource bounds, and three-layer cleanup.
+- [Contract](../CONTRACT.md) records setup obligations `S1` to `S5` and feature obligations `MF-1` to `MF-21`.
+- [Security Policy](../SECURITY.md) defines supported releases (`0.4.x`), namespace boundaries, and private advisory disclosure.
 
-## Visual assets
+## Visual media and showcase cards
 
-- [assets/hero.svg](assets/hero.svg), adaptive light and dark overview card (with explicit [assets/hero-dark.svg](assets/hero-dark.svg) and [assets/hero-light.svg](assets/hero-light.svg) variants).
-- [assets/architecture.svg](assets/architecture.svg), adaptive Linux namespace init and three-layer incineration diagram.
-- [assets/safety-stack.svg](assets/safety-stack.svg), adaptive four-tool composition diagram alongside `arvin`, `ironpost`, and `nightlatch`.
-- [assets/social-card.svg](assets/social-card.svg) and [assets/social-card.png](assets/social-card.png), `1280x640` social preview card.
+- `media/mayflybox-lockup-dark.svg` and `media/mayflybox-lockup-light.svg` render adaptive header branding.
+- `media/how-it-works-dark.svg` and `media/three-layer-teardown-dark.svg` visualize single-run isolation and janitor cleanup alongside light variants.
+- `media/safety-stack-dark.svg` and `media/safety-stack-light.svg` show optional runtime composition with `ironpost`, `nightlatch`, and `arvin`.
+- `media/icon.png`, `media/social-card-dark.png`, `media/demo.gif`, and `media/demo-poster.png` are generated deterministically by `scripts/media/render_assets.py`.
+- `assets/hero.svg`, `assets/architecture.svg`, `assets/safety-stack.svg`, `assets/social-card.svg`, and `assets/social-card.png` provide legacy adaptive SVG assets.

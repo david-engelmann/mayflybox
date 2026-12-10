@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 280" role="img" aria-label="mayflybox single-run lifecycle">
+  <rect width="960" height="280" rx="16" fill="#090b10" stroke="#26314a" stroke-width="1.5"/>
+  <text x="32" y="40" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="18" font-weight="700" fill="#f1f5f9">One-Shot Sandbox Lifecycle (Zero Prepared Host Leakage on Refusal)</text>
+  <rect x="32" y="66" width="210" height="176" rx="12" fill="#111622" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="50" y="96" font-family='ui-monospace, SFMono-Regular, Menlo, monospace' font-size="14" font-weight="700" fill="#38bdf8">1. Pre-Prepare Gate</text>
+  <text x="50" y="124" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#94a3b8">Validate backend + bounds</text>
+  <text x="50" y="146" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#94a3b8">Check --ro-bind via lstat</text>
+  <text x="50" y="168" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#94a3b8">Refuse symlinks at exit 125</text>
+  <text x="50" y="210" font-family='ui-monospace, monospace' font-size="12" fill="#34d399">Zero directories created</text>
+
+  <line x1="242" y1="154" x2="266" y2="154" stroke="#a78bfa" stroke-width="2.5"/>
+  <polygon points="266,148 278,154 266,160" fill="#a78bfa"/>
+
+  <rect x="278" y="66" width="210" height="176" rx="12" fill="#111622" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="296" y="96" font-family='ui-monospace, SFMono-Regular, Menlo, monospace' font-size="14" font-weight="700" fill="#a78bfa">2. Unshare &amp; Pivot</text>
+  <text x="296" y="124" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#94a3b8">user mnt pid uts ipc net</text>
+  <text x="296" y="146" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#94a3b8">Read-only system mounts</text>
+  <text x="296" y="168" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#94a3b8">Private tmpfs /work + /tmp</text>
+  <text x="296" y="210" font-family='ui-monospace, monospace' font-size="12" fill="#ddd6fe">pivot_root + empty caps</text>
+
+  <line x1="488" y1="154" x2="512" y2="154" stroke="#a78bfa" stroke-width="2.5"/>
+  <polygon points="512,148 524,154 512,160" fill="#a78bfa"/>
+
+  <rect x="524" y="66" width="200" height="176" rx="12" fill="#111622" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="542" y="96" font-family='ui-monospace, SFMono-Regular, Menlo, monospace' font-size="14" font-weight="700" fill="#fbbf24">3. Bounded Task</text>
+  <text x="542" y="124" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#94a3b8">--timeout monotonic clock</text>
+  <text x="542" y="146" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#94a3b8">RLIMIT_CPU soft/hard pair</text>
+  <text x="542" y="168" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#94a3b8">RLIMIT_AS + scrub env</text>
+  <text x="542" y="210" font-family='ui-monospace, monospace' font-size="12" fill="#fbbf24">Exit code or 128+sig</text>
+
+  <line x1="724" y1="154" x2="748" y2="154" stroke="#a78bfa" stroke-width="2.5"/>
+  <polygon points="748,148 760,154 748,160" fill="#a78bfa"/>
+
+  <rect x="760" y="66" width="168" height="176" rx="12" fill="#111622" stroke="#34d399" stroke-width="1.5"/>
+  <text x="776" y="96" font-family='ui-monospace, SFMono-Regular, Menlo, monospace' font-size="14" font-weight="700" fill="#34d399">4. Incinerate</text>
+  <text x="776" y="124" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#94a3b8">Remove run dir</text>
+  <text x="776" y="146" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#94a3b8">Janitor pipe backup</text>
+  <text x="776" y="168" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#94a3b8">Emit RunReport JSON</text>
+  <text x="776" y="210" font-family='ui-monospace, monospace' font-size="12" fill="#34d399">sandbox_removed true</text>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 240" role="img" aria-label="mayflybox standalone and composed safety stack">
+  <rect width="960" height="240" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="32" y="38" font-family='ui-sans-serif, sans-serif' font-size="18" font-weight="700" fill="#0f172a">Runtime Guard Composition (Zero Cross-Repo Dependencies)</text>
+  <rect x="32" y="62" width="206" height="144" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="50" y="92" font-family='ui-monospace, monospace' font-size="15" font-weight="700" fill="#0369a1">ironpost</text>
+  <text x="50" y="120" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#475569">Admits proposed tool call</text>
+  <text x="50" y="142" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#475569">against caller policy</text>
+
+  <rect x="262" y="62" width="206" height="144" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="280" y="92" font-family='ui-monospace, monospace' font-size="15" font-weight="700" fill="#b45309">nightlatch</text>
+  <text x="280" y="120" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#475569">Redeems one short-lived</text>
+  <text x="280" y="142" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#475569">credential into --allow-env</text>
+
+  <rect x="492" y="62" width="214" height="144" rx="12" fill="#f1f5f9" stroke="#6d28d9" stroke-width="2"/>
+  <text x="510" y="92" font-family='ui-monospace, monospace' font-size="15" font-weight="700" fill="#6d28d9">mayflybox</text>
+  <text x="510" y="120" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#0f172a">Runs one command isolated</text>
+  <text x="510" y="142" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#0f172a">and incinerates sandbox</text>
+  <text x="510" y="176" font-family='ui-monospace, monospace' font-size="12" fill="#047857">THIS REPOSITORY</text>
+
+  <rect x="730" y="62" width="198" height="144" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="748" y="92" font-family='ui-monospace, monospace' font-size="15" font-weight="700" fill="#047857">arvin</text>
+  <text x="748" y="120" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#475569">Tracks progress proofs</text>
+  <text x="748" y="142" font-family='ui-sans-serif, sans-serif' font-size="13" fill="#475569">and spend cutoff ladder</text>
+</svg>

@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: ["main"]
   pull_request:
 
 permissions:
@@ -11,7 +12,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
@@ -20,9 +21,28 @@ jobs:
           components: rustfmt, clippy
       - name: Run the local gate
         run: cargo test
-      - name: Run the codepoint scan
-        run: cargo run -p codepoint_scan
-      - name: Check the formatting
-        run: cargo fmt --check
-      - name: Run the linter
-        run: cargo clippy --all-targets -- -D warnings
+      - run: cargo run -p codepoint_scan
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa
+        with:
+          command: check advisories bans licenses sources
+
+  plugin-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: hashgraph-online/ai-plugin-scanner-action@73376037d699497132dc1587f82e8abcbd426369
+        with:
+          directory: "."
+          min_score: "100"
+          fail_on_below: "true"

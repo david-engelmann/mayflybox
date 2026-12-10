@@ -1058,15 +1058,14 @@ fn job_sections(workflow_text: &str) -> Vec<(String, String)> {
     jobs
 }
 
-// Mechanical consequence of obligation MF-18 renaming mayfly -> mayflybox at version 0.3.0
-// and adopting OIDC trusted publishing and SHA256SUMS.txt in release.yml.
+// Mechanical consequence of obligation MF-21 advancing mayflybox to version 0.4.0 across Cargo.toml, CLI, CHANGELOG, and SECURITY.
 #[test]
 fn mf15_release_packaging_metadata_and_version_parity() {
-    assert_eq!(env!("CARGO_PKG_VERSION"), "0.3.0");
+    assert_eq!(env!("CARGO_PKG_VERSION"), "0.4.0");
     let cargo_toml = read("Cargo.toml");
     for required in [
         "name = \"mayflybox\"",
-        "version = \"0.3.0\"",
+        "version = \"0.4.0\"",
         "rust-version = \"1.91\"",
         "default-run = \"mayflybox\"",
         "readme = \"README.md\"",
@@ -1087,17 +1086,18 @@ fn mf15_release_packaging_metadata_and_version_parity() {
     assert_eq!(ver_out.status.code(), Some(0));
     assert_eq!(
         String::from_utf8_lossy(&ver_out.stdout),
-        "mayflybox 0.3.0\n"
+        "mayflybox 0.4.0\n"
     );
 
     let changelog = read("CHANGELOG.md");
+    assert!(changelog.contains("## 0.4.0"));
     assert!(changelog.contains("## 0.3.0"));
     assert!(changelog.contains("## 0.2.1"));
     assert!(changelog.contains("## 0.2.0"));
     assert!(changelog.contains("## 0.1.0"));
     let security = read("SECURITY.md");
-    assert!(security.contains("0.3.x"));
-    assert!(security.contains("Versions prior to `0.3.0`"));
+    assert!(security.contains("0.4.x"));
+    assert!(security.contains("Versions prior to `0.4.0`"));
     assert!(
         security.contains("https://github.com/david-engelmann/mayflybox/security/advisories/new")
     );
@@ -1164,9 +1164,15 @@ fn mf15_release_workflow_carries_the_fleet_credential_hygiene() {
                 .ends_with(": write")
         })
         .collect();
+    // Mechanical consequence of obligation MF-19 adding job-scoped id-token: write and attestations: write on github-release for SLSA provenance.
     assert_eq!(
         write_lines,
-        vec!["      id-token: write", "      contents: write"]
+        vec![
+            "      id-token: write",
+            "      contents: write",
+            "      id-token: write",
+            "      attestations: write"
+        ]
     );
 
     let jobs = job_sections(&rel_text);
@@ -1197,7 +1203,11 @@ fn mf15_release_workflow_carries_the_fleet_credential_hygiene() {
                 assert!(header.lines().any(|l| l == "    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.tag != '')"));
                 if name == "github-release" {
                     assert!(header.lines().any(|l| l == "      contents: write"));
-                    assert!(!body.contains("id-token: write"));
+                    assert!(header.lines().any(|l| l == "      id-token: write"));
+                    assert!(header.lines().any(|l| l == "      attestations: write"));
+                    assert!(body.contains(
+                        "actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8"
+                    ));
                     assert!(body.contains("release-assets/SHA256SUMS.txt"));
                     assert!(body.contains("tr -d '\\r'"));
                     assert!(rel_text.contains("newline=\"\\n\""));
@@ -1227,7 +1237,8 @@ fn readme_status_range_matches_the_contract_range() {
             }
         }
     }
-    assert_eq!(highest, 18);
+    // Mechanical consequence of obligation MF-21 advancing highest obligation to MF-21.
+    assert_eq!(highest, 21);
     let readme = read("README.md");
     assert!(status_section(&readme).contains(&format!("obligations MF-1 to MF-{highest}")));
 }
@@ -1266,9 +1277,10 @@ fn mf18_workspace_scanner_isolation_and_single_binary_root() {
     assert!(root_cargo.contains("\"crates/codepoint_scan\""));
     assert!(root_cargo.contains("[package.metadata.binstall]"));
 
+    // Mechanical consequence of obligation MF-21 advancing codepoint_scan version to 0.4.0.
     let scan_cargo = read("crates/codepoint_scan/Cargo.toml");
     assert!(scan_cargo.contains("name = \"codepoint_scan\""));
-    assert!(scan_cargo.contains("version = \"0.3.0\""));
+    assert!(scan_cargo.contains("version = \"0.4.0\""));
     assert!(scan_cargo.contains("publish = false"));
     assert!(!root().join("src/bin/codepoint_scan.rs").exists());
     assert!(root().join("crates/codepoint_scan/src/main.rs").is_file());
@@ -1368,8 +1380,9 @@ fn mf18_install_sh_verifies_sha256_and_refuses_tampered_archives() {
     std::fs::create_dir_all(&stage_src).unwrap();
     std::fs::create_dir_all(&mirror).unwrap();
 
+    // Mechanical consequence of obligation MF-21 advancing install.sh fixture version from 0.3.0 to 0.4.0.
     let fake_bin = stage_src.join("mayflybox");
-    std::fs::write(&fake_bin, "#!/bin/sh\necho installed-mayflybox-0.3.0\n").unwrap();
+    std::fs::write(&fake_bin, "#!/bin/sh\necho installed-mayflybox-0.4.0\n").unwrap();
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -1379,7 +1392,7 @@ fn mf18_install_sh_verifies_sha256_and_refuses_tampered_archives() {
     std::fs::write(stage_src.join("README.md"), "# mayflybox\n").unwrap();
 
     let target = "x86_64-unknown-linux-gnu";
-    let archive_name = format!("mayflybox-v0.3.0-{target}.tar.gz");
+    let archive_name = format!("mayflybox-v0.4.0-{target}.tar.gz");
     let archive_path = mirror.join(&archive_name);
     let tar_status = Command::new("tar")
         .args(["-czf"])
@@ -1414,7 +1427,7 @@ fn mf18_install_sh_verifies_sha256_and_refuses_tampered_archives() {
         .arg(&script)
         .args([
             "--version",
-            "0.3.0",
+            "0.4.0",
             "--target",
             target,
             "--base-url",
@@ -1436,7 +1449,7 @@ fn mf18_install_sh_verifies_sha256_and_refuses_tampered_archives() {
     let ran = Command::new(&installed_exe).output().unwrap();
     assert_eq!(
         String::from_utf8_lossy(&ran.stdout),
-        "installed-mayflybox-0.3.0\n"
+        "installed-mayflybox-0.4.0\n"
     );
 
     // Tamper with one byte of the archive while keeping SHA256SUMS.txt unchanged:
@@ -1450,7 +1463,7 @@ fn mf18_install_sh_verifies_sha256_and_refuses_tampered_archives() {
         .arg(&script)
         .args([
             "--version",
-            "v0.3.0",
+            "v0.4.0",
             "--target",
             target,
             "--base-url",
@@ -1508,7 +1521,7 @@ fn mf18_install_sh_verifies_sha256_and_refuses_tampered_archives() {
         .env_remove("CARGO_HOME")
         .args([
             "--version",
-            "v0.3.0",
+            "v0.4.0",
             "--target",
             target,
             "--base-url",
@@ -1560,7 +1573,7 @@ fn mf18_install_sh_verifies_sha256_and_refuses_tampered_archives() {
         .arg(&script)
         .args([
             "--version",
-            "v0.3.0",
+            "v0.4.0",
             "--target",
             target,
             "--base-url",

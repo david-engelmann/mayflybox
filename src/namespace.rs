@@ -984,7 +984,7 @@ impl NamespaceBackend {
 /// sets for each bound. The wording carries no prepare
 /// prefix, because nothing was prepared. None where every
 /// bound stands unset or inside its span.
-fn bound_breach(spec: &RunSpec) -> Option<String> {
+pub(crate) fn bound_breach(spec: &RunSpec) -> Option<String> {
     if let Some(seconds) = spec.timeout_seconds {
         if seconds < crate::TIMEOUT_FLOOR_SECONDS {
             return Some(format!(
@@ -1216,7 +1216,9 @@ pub(crate) fn inspect_ro_bind_source(src: &Path) -> Result<(PathBuf, bool), Stri
 
 /// Validate both the destination rules and the host source files
 /// of MF-14 before any sandbox directory is prepared.
-fn prepare_ro_binds(binds: &[(PathBuf, PathBuf)]) -> Result<Vec<(PathBuf, PathBuf)>, String> {
+pub(crate) fn prepare_ro_binds(
+    binds: &[(PathBuf, PathBuf)],
+) -> Result<Vec<(PathBuf, PathBuf)>, String> {
     let normalized = validate_ro_bind_destinations(binds)?;
     let mut resolved = Vec::with_capacity(binds.len());
     for ((src, _), norm_dst) in binds.iter().zip(normalized) {

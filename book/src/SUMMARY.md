@@ -1,8 +1,15 @@
 # Summary
 
-- [Overview](./README.md)
+[Mayflybox Overview](./README.md)
+
+- [Architecture & Guarantees](./architecture.md)
 - [Operator Guide](./guide.md)
-- [Architecture and Guarantees](./architecture.md)
-- [Wire Formats and CLI Reference](./formats.md)
-- [Shell Completions and Defense-in-Depth Integration](./integration.md)
-- [Security Model and Verification](./security.md)
+- [Prepared Root Layout](./prepared-root.md)
+- [Read-Only Binds & Environment](./binds-and-env.md)
+- [Bounds, Timeouts & Signals](./bounds-and-signals.md)
+- [Three-Layer Teardown](./cleanup-layers.md)
+- [Wire Formats & CLI Reference](./formats.md)
+- [Cross-Platform Inspection & MCP](./inspection-and-mcp.md)
+- [Agent Plugins & Fail-Closed Hooks](./plugins-and-hooks.md)
+- [Contracts & Integration](./integration.md)
+- [Security & Disclosure](./security.md)

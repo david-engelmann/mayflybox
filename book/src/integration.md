@@ -1,4 +1,8 @@
-# Shell Completions and Defense-in-Depth Integration
+# Contracts, Completions, and Defense-in-Depth Integration
+
+## Falsifiable obligations (`S1` to `S5`, `MF-1` to `MF-21`)
+
+Every invariant of `mayflybox` is stated in `CONTRACT.md` before implementation and pinned by automated tests across `tests/mayfly.rs`, `tests/setup.rs`, `tests/examples_and_docs.rs`, and `tests/launch_v040.rs`. Core setup obligations `S1` to `S5` govern repository hygiene, CI parity, and zero em/en dash enforcement, while `MF-1` through `MF-21` cover fresh 6-namespace isolation, scrubbed environment variables, read-only bind validation, three-layer cleanup, release supply-chain hardening, read-only inspection and MCP serving, and `v0.4.0` documentation.
 
 ## Installing shell completions
 
