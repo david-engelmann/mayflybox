@@ -37,6 +37,7 @@ Install the `mayflybox` CLI from Crates.io, `cargo-binstall`, the hardened SHA-2
 ```sh
 cargo install mayflybox
 cargo binstall mayflybox
+brew install david-engelmann/tap/mayflybox
 curl -fsSL https://raw.githubusercontent.com/david-engelmann/mayflybox/v0.4.0/install.sh | sh
 ```
 
@@ -141,6 +142,7 @@ mayflybox run --root /tmp/mayfly-runs \
 Run read-only diagnostics, preflight checks, and stdio JSON-RPC 2.0 MCP tools identically across Linux and macOS (plus Windows via WSL2 Linux) without mutating directories or revealing caller environment values.
 
 ```sh
+/plugin install mayflybox --marketplace david-engelmann/mayflybox
 mayflybox doctor --root /tmp/mayfly-runs --format json
 mayflybox explain --allow-env MAYFLY_DEMO_KEY --timeout 5 -- /bin/echo hi
 mayflybox mcp-config --client claude
