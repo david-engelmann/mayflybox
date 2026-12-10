@@ -1,6 +1,6 @@
 # Mayflybox Operator Handbook
 
-Mayflybox (`v0.4.0`, formerly `mayfly`) is a disposable Linux namespace sandbox harness for single-command autonomous agent tasks, shipped as a standalone Rust library and single-binary CLI (`mayflybox`).
+Mayflybox (`v0.4.1`, formerly `mayfly`) is a disposable Linux namespace sandbox harness for single-command autonomous agent tasks, shipped as a standalone Rust library and single-binary CLI (`mayflybox`).
 
 Given a managed `--root` directory and a command, `mayflybox` validates resource bounds and `--ro-bind` sources before creating any directory, spawns an isolated six-namespace Linux sandbox (`x86_64` and `aarch64`) with private writable `/work` and `/tmp` `tmpfs` mounts and an empty capability set, prints one JSON `RunReport` with phase timings, mirrors the task exit code, and incinerates the directory through three cleanup layers.
 
@@ -10,7 +10,7 @@ Given a managed `--root` directory and a command, `mayflybox` validates resource
 cargo install mayflybox
 cargo binstall mayflybox
 brew install david-engelmann/tap/mayflybox
-curl -fsSL https://raw.githubusercontent.com/david-engelmann/mayflybox/v0.4.0/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/david-engelmann/mayflybox/v0.4.1/install.sh | sh
 ```
 
 ## Quick links

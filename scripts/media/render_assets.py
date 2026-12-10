@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic brand SVG, PNG, and real-CLI terminal demo renderer for mayflybox.
 
-Run with no arguments to regenerate docs/media/* and update v0.4.0 docs/assets/* SVGs.
+Run with no arguments to regenerate docs/media/* and update v0.4.1 docs/assets/* SVGs.
 Run with --check (including in bare Python CI environments) to verify SVGs match
 deterministically and PNG/GIF assets exist with valid headers and expected sizes.
 """
@@ -65,7 +65,7 @@ def render_lockup_svg(palette: dict[str, str]) -> str:
   <circle cx="104" cy="105" r="7" fill="{palette['accent']}"/>
   <text x="208" y="88" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="42" font-weight="700" fill="{palette['text']}">mayflybox</text>
   <rect x="466" y="54" width="84" height="28" rx="14" fill="{palette['accent_soft']}" stroke="{palette['accent']}" stroke-width="1.2"/>
-  <text x="508" y="73" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="14" font-weight="700" fill="{palette['accent_text']}">v0.4.0</text>
+  <text x="508" y="73" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="14" font-weight="700" fill="{palette['accent_text']}">v0.4.1</text>
   <text x="208" y="124" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="18" fill="{palette['muted']}">Disposable Linux namespace sandboxes built for one agent task and incinerated on exit</text>
   <rect x="208" y="148" width="166" height="32" rx="8" fill="{palette['emerald_soft']}" stroke="{palette['emerald']}" stroke-width="1"/>
   <text x="291" y="169" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="12" font-weight="600" fill="{palette['emerald']}">pivot_root + cap drop</text>
@@ -208,7 +208,7 @@ def expected_svg_map() -> dict[pathlib.Path, str]:
     for name in ("hero.svg", "hero-dark.svg", "hero-light.svg", "social-card.svg"):
         p = DOCS_ASSETS / name
         text = p.read_text(encoding="utf-8")
-        files[p] = text.replace(">v0.3.0</text>", ">v0.4.0</text>")
+        files[p] = text.replace(">v0.3.0</text>", ">v0.4.1</text>")
     return files
 
 
@@ -336,7 +336,7 @@ def capture_terminal_demo() -> None:
         draw.rectangle([(14, 14), (width - 14, 48)], fill=(22, 27, 42))
         for cx, col in ((34, (244, 63, 94)), (54, (251, 191, 36)), (74, (52, 211, 153))):
             draw.ellipse([(cx - 6, 25), (cx + 6, 37)], fill=col)
-        draw.text((100, 22), "mayflybox v0.4.0  |  cross-platform CLI + MCP preflight", fill=(148, 163, 184), font=font)
+        draw.text((100, 22), "mayflybox v0.4.1  |  cross-platform CLI + MCP preflight", fill=(148, 163, 184), font=font)
         y = 66
         for text, color_kind in lines[-17:]:
             color = (

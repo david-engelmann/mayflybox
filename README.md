@@ -10,7 +10,7 @@ Runs one command in a disposable directory with a scrubbed environment and the n
 
 Mayflybox gives one autonomous agent task a single-shot Linux namespace sandbox (`x86_64` and `aarch64`), pivots onto a locked read-only host view with private writable `/work` and `/tmp` `tmpfs` mounts, prints one JSON `RunReport` with measured phase timings, and incinerates the sandbox directory across three independent cleanup layers. On Linux and macOS development hosts (and Windows under WSL2 Linux), `doctor`, `explain`, and stdio `mcp` subcommands validate bounds, `--ro-bind` paths, and orphan roots strictly read-only without creating directories or spawning children.
 
-[![CI](https://github.com/david-engelmann/mayflybox/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/mayflybox/actions/workflows/ci.yml) [![Portability](https://github.com/david-engelmann/mayflybox/actions/workflows/portability.yml/badge.svg)](https://github.com/david-engelmann/mayflybox/actions/workflows/portability.yml) [![Crates.io](https://img.shields.io/crates/v/mayflybox.svg)](https://crates.io/crates/mayflybox) [![Docs.rs](https://docs.rs/mayflybox/badge.svg)](https://docs.rs/mayflybox) [![Handbook](https://img.shields.io/badge/handbook-twelve--chapters-8b5cf6.svg)](https://david-engelmann.github.io/mayflybox/) [![Release v0.4.0](https://img.shields.io/github/v/release/david-engelmann/mayflybox)](https://github.com/david-engelmann/mayflybox/releases/tag/v0.4.0) [![Linux x86_64 and aarch64](https://img.shields.io/badge/linux-x86__64%20%7C%20aarch64-8b5cf6.svg)](Cargo.toml) [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/david-engelmann/mayflybox/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/mayflybox/actions/workflows/ci.yml) [![Portability](https://github.com/david-engelmann/mayflybox/actions/workflows/portability.yml/badge.svg)](https://github.com/david-engelmann/mayflybox/actions/workflows/portability.yml) [![Crates.io](https://img.shields.io/crates/v/mayflybox.svg)](https://crates.io/crates/mayflybox) [![Docs.rs](https://docs.rs/mayflybox/badge.svg)](https://docs.rs/mayflybox) [![Handbook](https://img.shields.io/badge/handbook-twelve--chapters-8b5cf6.svg)](https://david-engelmann.github.io/mayflybox/) [![Release v0.4.1](https://img.shields.io/github/v/release/david-engelmann/mayflybox)](https://github.com/david-engelmann/mayflybox/releases/tag/v0.4.1) [![Linux x86_64 and aarch64](https://img.shields.io/badge/linux-x86__64%20%7C%20aarch64-8b5cf6.svg)](Cargo.toml) [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [Install](#install) | [Quickstart](#quickstart) | [Architecture](#architecture) | [Usage](#usage) | [MCP and Hooks](#mcp-and-hooks) | [Measurements](#measurements) | [Guides and examples](#guides-and-examples) | [Operator Guide](docs/GUIDE.md) | [Contributing](CONTRIBUTING.md) | [Contract](CONTRACT.md)
 
@@ -32,13 +32,13 @@ If both the supervisor and the janitor die while a run is still killed before it
 
 ## Install
 
-Install the `mayflybox` CLI from Crates.io, `cargo-binstall`, the hardened SHA-256 verifying `install.sh` installer, the Linux Homebrew template at [packaging/homebrew/mayflybox.rb](packaging/homebrew/mayflybox.rb), or [the v0.4.0 GitHub Release](https://github.com/david-engelmann/mayflybox/releases/tag/v0.4.0) (`x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu` archives with `SHA256SUMS.txt` and SLSA build provenance attestations).
+Install the `mayflybox` CLI from Crates.io, `cargo-binstall`, the hardened SHA-256 verifying `install.sh` installer, the Linux Homebrew template at [packaging/homebrew/mayflybox.rb](packaging/homebrew/mayflybox.rb), or [the v0.4.1 GitHub Release](https://github.com/david-engelmann/mayflybox/releases/tag/v0.4.1) (`x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu` archives with `SHA256SUMS.txt` and SLSA build provenance attestations).
 
 ```sh
 cargo install mayflybox
 cargo binstall mayflybox
 brew install david-engelmann/tap/mayflybox
-curl -fsSL https://raw.githubusercontent.com/david-engelmann/mayflybox/v0.4.0/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/david-engelmann/mayflybox/v0.4.1/install.sh | sh
 ```
 
 From a local checkout on any platform, build or install `mayflybox` and generate shell completions (`bash`, `zsh`, `fish`, or `powershell`).

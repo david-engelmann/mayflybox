@@ -101,8 +101,9 @@ fn mf19_supply_chain_workflows_homebrew_and_bench_are_pinned_and_complete() {
         }
     }
 
+    // Mechanical consequence of v0.4.1 patch release parity.
     let sh = read("install.sh");
-    assert!(sh.contains("VERSION=\"v0.4.0\""));
+    assert!(sh.contains("VERSION=\"v0.4.1\""));
     assert!(sh.contains("*[!0-9a-f]*"));
     assert!(sh.contains("mv -f"));
     assert!(sh.contains("mktemp"));
@@ -116,7 +117,7 @@ fn mf19_supply_chain_workflows_homebrew_and_bench_are_pinned_and_complete() {
         let curl_stub = stub_bin.join("curl");
         std::fs::write(
             &curl_stub,
-            "#!/bin/sh\nout=\"\"\nwhile [ \"$#\" -gt 0 ]; do\n  case \"$1\" in\n    -o) out=\"$2\"; shift 2 ;;\n    *) url=\"$1\"; shift ;;\n  esac\ndone\ncase \"$url\" in\n  *SHA256SUMS.txt) printf 'not-64-hex  mayflybox-v0.4.0-x86_64-unknown-linux-gnu.tar.gz\\nnot-64-hex  mayflybox-v0.4.0-aarch64-unknown-linux-gnu.tar.gz\\n' > \"$out\" ;;\n  *) printf 'stub-archive' > \"$out\" ;;\nesac\n",
+            "#!/bin/sh\nout=\"\"\nwhile [ \"$#\" -gt 0 ]; do\n  case \"$1\" in\n    -o) out=\"$2\"; shift 2 ;;\n    *) url=\"$1\"; shift ;;\n  esac\ndone\ncase \"$url\" in\n  *SHA256SUMS.txt) printf 'not-64-hex  mayflybox-v0.4.1-x86_64-unknown-linux-gnu.tar.gz\\nnot-64-hex  mayflybox-v0.4.1-aarch64-unknown-linux-gnu.tar.gz\\n' > \"$out\" ;;\n  *) printf 'stub-archive' > \"$out\" ;;\nesac\n",
         )
         .unwrap();
         let mut perms = std::fs::metadata(&curl_stub).unwrap().permissions();
@@ -139,7 +140,7 @@ fn mf19_supply_chain_workflows_homebrew_and_bench_are_pinned_and_complete() {
 
     let rb = read("packaging/homebrew/mayflybox.rb");
     assert!(rb.contains("class Mayflybox < Formula"));
-    assert!(rb.contains("version \"0.4.0\""));
+    assert!(rb.contains("version \"0.4.1\""));
     assert!(rb.contains("depends_on :linux"));
     assert!(rb.contains("x86_64-unknown-linux-gnu.tar.gz"));
     assert!(rb.contains("aarch64-unknown-linux-gnu.tar.gz"));
@@ -501,7 +502,7 @@ fn mf20_plugins_skill_and_fail_closed_pretooluse_hooks() {
         ".cursor-plugin/plugin.json",
     ] {
         let text = read(manifest);
-        assert!(text.contains("\"0.4.0\""), "{manifest} missing 0.4.0");
+        assert!(text.contains("\"0.4.1\""), "{manifest} missing 0.4.1");
         assert!(
             text.contains("\"mayflybox\""),
             "{manifest} missing mayflybox"
