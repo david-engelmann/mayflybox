@@ -9,12 +9,21 @@
   "homepage": "https://david-engelmann.github.io/mayflybox/",
   "repository": "https://github.com/david-engelmann/mayflybox",
   "license": "MIT",
-  "keywords": ["sandbox", "namespace", "isolation", "linux", "mcp"],
+  "keywords": [
+    "sandbox",
+    "namespace",
+    "isolation",
+    "linux",
+    "mcp"
+  ],
   "skills": "./skills/",
   "mcpServers": {
     "mayflybox": {
       "command": "mayflybox",
-      "args": ["mcp"]
+      "args": [
+        "mcp"
+      ]
     }
-  }
+  },
+  "icon": "./docs/media/icon.png"
 }

@@ -9,6 +9,7 @@ Given a managed `--root` directory and a command, `mayflybox` validates resource
 ```sh
 cargo install mayflybox
 cargo binstall mayflybox
+brew install david-engelmann/tap/mayflybox
 curl -fsSL https://raw.githubusercontent.com/david-engelmann/mayflybox/v0.4.0/install.sh | sh
 ```
 

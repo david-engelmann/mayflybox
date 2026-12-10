@@ -1,0 +1,17 @@
+{
+  "name": "mayflybox",
+  "owner": {
+    "name": "david-engelmann",
+    "url": "https://github.com/david-engelmann"
+  },
+  "metadata": {
+    "description": "The mayflybox plugin, listed from the repository that builds it."
+  },
+  "plugins": [
+    {
+      "name": "mayflybox",
+      "source": "./",
+      "description": "Read-only sandbox preflight inspector, root orphan auditor, and MCP server for disposable Linux namespace sandboxes."
+    }
+  ]
+}
