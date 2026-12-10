@@ -34,7 +34,7 @@ jobs:
           components: rustfmt, clippy
       - name: Verify version parity and release tag
         run: |
-          python3 - <<'PY'
+          python - <<'PY'
           import os, pathlib, tomllib
 
           cargo = tomllib.loads(pathlib.Path("Cargo.toml").read_text())
@@ -92,7 +92,7 @@ jobs:
       - name: Build release binary archive and SHA-256
         run: |
           cargo build --locked --release --target "${{ matrix.target }}" --bin mayflybox
-          ver="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')"
+          ver="$(python -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')"
           asset="mayflybox-v${ver}-${{ matrix.target }}"
           mkdir -p dist/stage
           cp "target/${{ matrix.target }}/release/mayflybox" dist/stage/mayflybox
@@ -143,14 +143,7 @@ jobs:
           merge-multiple: true
       - name: Generate combined SHA256SUMS.txt
         shell: bash
-        run: |
-          (cd release-assets && sha256sum *.tar.gz | tr -d '\r' > SHA256SUMS.txt)
-          python3 - <<'PY'
-          import pathlib
-          p = pathlib.Path("release-assets/SHA256SUMS.txt")
-          raw = p.read_text(encoding="utf-8").replace("\r\n", "\n")
-          p.write_text(raw, encoding="utf-8", newline="\n")
-          PY
+        run: (cd release-assets && sha256sum *.tar.gz | tr -d '\r' > SHA256SUMS.txt)
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
         with:
           subject-path: release-assets/*.tar.gz
