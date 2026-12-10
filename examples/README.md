@@ -6,6 +6,7 @@ Runnable Rust, Python, benchmark, and hook recipes shipped with `mayflybox` (`v0
 
 - [quickstart.rs](quickstart.rs) builds a `RunSpec`, tests pre-prepare validation on any host, and executes a disposable namespace task on Linux (`cargo run --example quickstart`).
 - [sandbox_walkthrough.py](sandbox_walkthrough.py) exercises `mayflybox --version`, parse refusals, `--ro-bind` errors, and isolated execution on Linux (`python3 examples/sandbox_walkthrough.py`).
+- [anneal/](anneal/README.md) isolates `google/anneal` (`anneal-v0.2.0-alpha.17`) inside `mayflybox` with network off, read-only `--ro-bind` cache, and `/work` artifacts (`./examples/anneal/run_anneal_in_mayflybox.sh`).
 
 ## Benchmarks and hooks
 

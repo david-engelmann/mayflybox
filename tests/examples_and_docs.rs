@@ -807,8 +807,10 @@ fn mf18_contract_docs_index_examples_index_and_handbook_are_clean() {
         "book/src/formats.md",
         "book/src/inspection-and-mcp.md",
         "book/src/plugins-and-hooks.md",
+        "book/src/anneal.md",
         "book/src/integration.md",
         "book/src/security.md",
+        "examples/anneal/README.md",
     ] {
         let p = repo_root().join(rel);
         let text = std::fs::read_to_string(&p).unwrap_or_else(|_| panic!("{rel} exists"));

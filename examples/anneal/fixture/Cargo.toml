@@ -1,0 +1,6 @@
+[workspace]
+
+[package]
+name = "anneal_fixture"
+version = "0.1.0"
+edition = "2024"
