@@ -11,5 +11,5 @@
 - [Wire Formats & CLI Reference](./formats.md)
 - [Cross-Platform Inspection & MCP](./inspection-and-mcp.md)
 - [Agent Plugins & Fail-Closed Hooks](./plugins-and-hooks.md)
-- [Shell Completions & Composition](./integration.md)
+- [Contracts & Integration](./integration.md)
 - [Security & Disclosure](./security.md)

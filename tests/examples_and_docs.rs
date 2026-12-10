@@ -112,10 +112,11 @@ fn check_prose_violations(text: &str) -> Vec<String> {
             continue;
         }
         // Mechanical consequence of obligation MF-21 permitting standalone HTML picture and source tags on their own lines in README.md.
-        if in_fence
-            || trimmed.starts_with("<!--")
-            || (trimmed.starts_with('<') && trimmed.ends_with('>'))
-        {
+        let allowed_media_html = trimmed == "<picture>"
+            || trimmed == "</picture>"
+            || trimmed.starts_with("<source ")
+            || trimmed.starts_with("<img ");
+        if in_fence || trimmed.starts_with("<!--") || allowed_media_html {
             continue;
         }
         let cleaned = if trimmed.starts_with('|') {
@@ -784,13 +785,28 @@ fn mf18_contract_docs_index_examples_index_and_handbook_are_clean() {
     assert_sanitized(&contract_path, mf18_section);
     assert!(mf18_section.contains("Obligation MF-18"));
 
+    let (_, mf19_section) = contract
+        .split_once("## Supply chain hardening, read-only inspection, MCP server, multi-client plugins, and v0.4.0 launch amendment")
+        .expect("MF-19 amendment section present");
+    assert_clean_prose(&contract_path, mf19_section);
+    assert_sanitized(&contract_path, mf19_section);
+    assert!(mf19_section.contains("Obligation MF-19"));
+    assert!(mf19_section.contains("Obligation MF-20"));
+    assert!(mf19_section.contains("Obligation MF-21"));
+
     for rel in [
         "docs/README.md",
         "examples/README.md",
         "book/src/README.md",
         "book/src/guide.md",
         "book/src/architecture.md",
+        "book/src/prepared-root.md",
+        "book/src/binds-and-env.md",
+        "book/src/bounds-and-signals.md",
+        "book/src/cleanup-layers.md",
         "book/src/formats.md",
+        "book/src/inspection-and-mcp.md",
+        "book/src/plugins-and-hooks.md",
         "book/src/integration.md",
         "book/src/security.md",
     ] {

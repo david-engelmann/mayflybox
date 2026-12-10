@@ -62,13 +62,14 @@ fn mf19_supply_chain_workflows_homebrew_and_bench_are_pinned_and_complete() {
 
     let ci = read(".github/workflows/ci.yml");
     assert!(ci.contains("cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa"));
+    assert!(ci.contains("command: check advisories bans licenses sources"));
     assert!(ci.contains("ai-plugin-scanner-action@73376037d699497132dc1587f82e8abcbd426369"));
     assert!(ci.contains("min_score: \"100\""));
 
     let portability = read(".github/workflows/portability.yml");
     assert!(portability.contains("permissions:\n  contents: read"));
     assert!(portability.contains("persist-credentials: false"));
-    assert!(portability.contains("cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa"));
+    assert!(!portability.contains("cargo-deny-action"));
 
     let release = read(".github/workflows/release.yml");
     assert!(release
@@ -104,6 +105,37 @@ fn mf19_supply_chain_workflows_homebrew_and_bench_are_pinned_and_complete() {
     assert!(sh.contains("VERSION=\"v0.4.0\""));
     assert!(sh.contains("*[!0-9a-f]*"));
     assert!(sh.contains("mv -f"));
+    assert!(sh.contains("mktemp"));
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let sh_dir = temp_dir("install-sh-bad-digest");
+        let stub_bin = sh_dir.join("bin");
+        std::fs::create_dir_all(&stub_bin).unwrap();
+        let curl_stub = stub_bin.join("curl");
+        std::fs::write(
+            &curl_stub,
+            "#!/bin/sh\nout=\"\"\nwhile [ \"$#\" -gt 0 ]; do\n  case \"$1\" in\n    -o) out=\"$2\"; shift 2 ;;\n    *) url=\"$1\"; shift ;;\n  esac\ndone\ncase \"$url\" in\n  *SHA256SUMS.txt) printf 'not-64-hex  mayflybox-v0.4.0-x86_64-unknown-linux-gnu.tar.gz\\nnot-64-hex  mayflybox-v0.4.0-aarch64-unknown-linux-gnu.tar.gz\\n' > \"$out\" ;;\n  *) printf 'stub-archive' > \"$out\" ;;\nesac\n",
+        )
+        .unwrap();
+        let mut perms = std::fs::metadata(&curl_stub).unwrap().permissions();
+        perms.set_mode(0o755);
+        std::fs::set_permissions(&curl_stub, perms).unwrap();
+        let orig_path = std::env::var("PATH").unwrap_or_default();
+        let test_path = format!("{}:{orig_path}", stub_bin.display());
+        let res = Command::new("sh")
+            .arg(repo_root().join("install.sh"))
+            .args(["--prefix", sh_dir.to_str().unwrap()])
+            .env("PATH", test_path)
+            .output()
+            .unwrap();
+        assert!(
+            !res.status.success(),
+            "install.sh must fail on bad digest or non-linux host"
+        );
+        let _ = std::fs::remove_dir_all(&sh_dir);
+    }
 
     let rb = read("packaging/homebrew/mayflybox.rb");
     assert!(rb.contains("class Mayflybox < Formula"));
@@ -111,6 +143,7 @@ fn mf19_supply_chain_workflows_homebrew_and_bench_are_pinned_and_complete() {
     assert!(rb.contains("depends_on :linux"));
     assert!(rb.contains("x86_64-unknown-linux-gnu.tar.gz"));
     assert!(rb.contains("aarch64-unknown-linux-gnu.tar.gz"));
+    assert!(rb.contains("\"\\\"default_backend\\\"\""));
 
     let bench_src = read("examples/bench.rs");
     assert!(!bench_src.contains("API_KEY") && !bench_src.contains("SECRET"));
@@ -240,6 +273,78 @@ fn mf20_doctor_and_explain_cli_are_readonly_and_strict() {
         "explain must never print env values"
     );
 
+    #[cfg(unix)]
+    {
+        // Existing directory behind a symlinked --root path must be refused without following.
+        let real_target = dir.join("real-target");
+        std::fs::create_dir_all(&real_target).unwrap();
+        let link_root = dir.join("symlink-root");
+        std::os::unix::fs::symlink(&real_target, &link_root).unwrap();
+        let link_doc = Command::new(env!("CARGO_BIN_EXE_mayflybox"))
+            .args(["doctor", "--root", link_root.to_str().unwrap()])
+            .output()
+            .unwrap();
+        assert_eq!(link_doc.status.code(), Some(0));
+        let link_json = String::from_utf8_lossy(&link_doc.stdout);
+        assert!(link_json.contains("\"exists\": false"), "{link_json}");
+        assert!(
+            link_json.contains("root path is a symbolic link and is not followed"),
+            "{link_json}"
+        );
+
+        // Non-regular FIFO entries and FIFO .mayfly-provenance never hang inspect_root.
+        let fifo_path = inspect_dir.join("stray.fifo");
+        let c_fifo = std::ffi::CString::new(fifo_path.to_str().unwrap()).unwrap();
+        let prov_fifo_dir = inspect_dir.join("run-fifo6666");
+        std::fs::create_dir_all(&prov_fifo_dir).unwrap();
+        let prov_fifo = prov_fifo_dir.join(".mayfly-provenance");
+        let c_prov_fifo = std::ffi::CString::new(prov_fifo.to_str().unwrap()).unwrap();
+        unsafe {
+            assert_eq!(libc::mkfifo(c_fifo.as_ptr(), 0o600), 0);
+            assert_eq!(libc::mkfifo(c_prov_fifo.as_ptr(), 0o600), 0);
+        }
+        let fifo_pop = Command::new(env!("CARGO_BIN_EXE_mayflybox"))
+            .args(["doctor", "--root", inspect_dir.to_str().unwrap()])
+            .output()
+            .unwrap();
+        assert_eq!(fifo_pop.status.code(), Some(0));
+        let fifo_json = String::from_utf8_lossy(&fifo_pop.stdout);
+        assert!(fifo_json.contains("\"non_regular\": 1"), "{fifo_json}");
+        assert!(
+            fifo_json.contains("unreadable_or_oversized_provenance"),
+            "{fifo_json}"
+        );
+    }
+
+    // --format text on doctor and explain, plus exact subcommand error prefixes.
+    let doc_text = Command::new(env!("CARGO_BIN_EXE_mayflybox"))
+        .args(["doctor", "--format", "text"])
+        .output()
+        .unwrap();
+    assert_eq!(doc_text.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&doc_text.stdout).contains("os "));
+
+    let exp_text = Command::new(env!("CARGO_BIN_EXE_mayflybox"))
+        .args(["explain", "--format", "text"])
+        .output()
+        .unwrap();
+    assert_eq!(exp_text.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&exp_text.stdout).contains("pre_prepare_ok "));
+
+    let exp_bad_bound = Command::new(env!("CARGO_BIN_EXE_mayflybox"))
+        .args(["explain", "--timeout", "0"])
+        .output()
+        .unwrap();
+    assert_eq!(exp_bad_bound.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&exp_bad_bound.stderr).contains("mayflybox explain needs"));
+
+    let doc_missing_root = Command::new(env!("CARGO_BIN_EXE_mayflybox"))
+        .args(["doctor", "--root"])
+        .output()
+        .unwrap();
+    assert_eq!(doc_missing_root.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&doc_missing_root.stderr).contains("mayflybox doctor needs"));
+
     // Bad flags on doctor/explain/mcp-config exit 2 cleanly.
     for bad in [
         &["doctor", "--unknown"][..],
@@ -253,6 +358,31 @@ fn mf20_doctor_and_explain_cli_are_readonly_and_strict() {
         assert_eq!(out.status.code(), Some(2), "{bad:?}");
         assert!(out.stdout.is_empty(), "{bad:?}");
     }
+
+    // Broken stdout returns exit 125 for new subcommands.
+    struct FailingWriter;
+    impl Write for FailingWriter {
+        fn write(&mut self, _buf: &[u8]) -> std::io::Result<usize> {
+            Err(std::io::Error::new(std::io::ErrorKind::BrokenPipe, "dead"))
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Err(std::io::Error::new(std::io::ErrorKind::BrokenPipe, "dead"))
+        }
+    }
+    for cmd_args in [
+        vec![std::ffi::OsString::from("doctor")],
+        vec![std::ffi::OsString::from("explain")],
+        vec![
+            std::ffi::OsString::from("mcp-config"),
+            std::ffi::OsString::from("generic"),
+        ],
+    ] {
+        let mut out = FailingWriter;
+        let mut err = Vec::new();
+        assert_eq!(mayflybox::cli::cli_main(&cmd_args, &mut out, &mut err), 125);
+    }
+
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -287,6 +417,14 @@ fn mf20_mcp_server_and_config_enforce_readonly_and_strict_json() {
         "{{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"ping\",\"pad\":\"{}\"}}",
         "a".repeat(1024 * 1024 + 64)
     );
+    let exact_limit_prefix = r#"{"jsonrpc":"2.0","id":11,"method":""#;
+    let exact_limit_suffix = r#""}"#;
+    let exact_limit_line = format!(
+        "{exact_limit_prefix}{}{exact_limit_suffix}",
+        "m".repeat(1024 * 1024 - exact_limit_prefix.len() - exact_limit_suffix.len())
+    );
+    assert_eq!(exact_limit_line.len(), 1024 * 1024);
+
     let requests = [
         r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}"#.to_string(),
         r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#.to_string(),
@@ -299,6 +437,12 @@ fn mf20_mcp_server_and_config_enforce_readonly_and_strict_json() {
         r#"{"jsonrpc":"2.0","id":8,"id":8,"method":"ping"}"#.to_string(),
         oversized,
         r#"{"jsonrpc":"2.0","id":true,"method":"ping"}"#.to_string(),
+        r#"{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"mayflybox_doctor","arguments":{"root":"/tmp","root":"/etc"}}}"#.to_string(),
+        exact_limit_line,
+        r#"{"jsonrpc":"2.0"}"#.to_string(),
+        r#"{"jsonrpc":"2.0","id":12,"method":""}"#.to_string(),
+        r#"{"jsonrpc":"2.0","id":13,"method":"ping","params":123}"#.to_string(),
+        r#"{"jsonrpc":"2.0","id":14,"method":"unknown_method"}"#.to_string(),
     ];
 
     let mut child = Command::new(env!("CARGO_BIN_EXE_mayflybox"))
@@ -324,8 +468,8 @@ fn mf20_mcp_server_and_config_enforce_readonly_and_strict_json() {
         .lines()
         .filter(|l| !l.trim().is_empty())
         .collect();
-    // Notification at index 1 produces no output -> 10 responses.
-    assert_eq!(lines.len(), 10, "{lines:#?}");
+    // Notification at index 1 produces no output -> 16 responses.
+    assert_eq!(lines.len(), 16, "{lines:#?}");
     assert!(lines[0].contains("\"serverInfo\""));
     assert!(lines[1].contains("mayflybox_doctor") && lines[1].contains("mayflybox_explain"));
     assert!(!lines[1].contains("mayflybox_run"));
@@ -337,6 +481,13 @@ fn mf20_mcp_server_and_config_enforce_readonly_and_strict_json() {
     assert!(lines[7].contains("-32700") && lines[7].contains("duplicate JSON key id"));
     assert!(lines[8].contains("-32700") && lines[8].contains("1 MiB bound"));
     assert!(lines[9].contains("-32600"));
+    assert!(lines[10].contains("-32700") && lines[10].contains("duplicate JSON key root"));
+    assert!(lines[11].contains("-32601") && lines[11].contains("method not found"));
+    assert!(lines[12].contains("-32600") && lines[12].contains("missing string method"));
+    assert!(lines[13].contains("-32600") && lines[13].contains("method must be non-empty"));
+    assert!(lines[14].contains("-32602"));
+    assert!(lines[15].contains("-32601"));
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -391,6 +542,16 @@ fn mf20_plugins_skill_and_fail_closed_pretooluse_hooks() {
         r#"{"tool_name":"Bash","tool_input":{"command":"mayflybox run --root /tmp/r --net -- /bin/true"}}"#,
         r#"{"tool_name":"Bash","tool_input":{"command":"mayflybox run --root /tmp/r --ro-bind ./a:/etc/passwd -- /bin/true"}}"#,
         r#"{"tool_name":"Bash","tool_input":{"command":"'mayflybox' run --root /tmp/r --ro-bind ./a:/work/../etc -- /bin/true"}}"#,
+        r#"{"tool_name":"Bash","tool_input":{"command":"mayflybox run --root /tmp/r --allow-env $'a\\''' # ' --net -- /bin/true"}}"#,
+        r#"{"tool_name":"Bash","tool_input":{"command":"may\\flybox run --root /tmp/r --net -- /bin/true"}}"#,
+        r#"{"tool_name":"Bash","tool_input":{"command":"mayflybox run --root /tmp/r --'ro'-bind /a:/etc/passwd -- /bin/true"}}"#,
+        r#"{"tool_name":"Bash","tool_input":{"command":"mayflybox run --root /tmp/r `true` --net -- /bin/true"}}"#,
+        r#"{"tool_name":"Bash","tool_input":{"command":"X=etc/passwd; mayflybox run --root /tmp/r --ro-bind /a:/$X -- /bin/true"}}"#,
+        r#"{"tool_name":"Bash","tool_input":{"command":"mayflybox run --root /tmp/r --ro-bind \"/a:/ok\\\"/../etc/passwd\" -- /bin/true"}}"#,
+        r#"{"tool_name":"Bash","tool_input":{"command":"unlink /tmp/runs/run-1/.mayfly-provenance"}}"#,
+        r#"{"tool_name":"Bash","tool_input":{"command":"mkfifo /tmp/runs/.mayfly-clean-abcd"}}"#,
+        r#"{"tool_name":"Bash","tool_input":{"command":"rm -rf /tmp/runs/run-*"}}"#,
+        r#"{"tool_name":"Bash","tool_input":{"command":"rmdir /tmp/runs/run-1"}}"#,
     ] {
         let out = run_hook(denied);
         assert_eq!(out.status.code(), Some(0), "{denied}");
@@ -421,6 +582,53 @@ fn mf20_plugins_skill_and_fail_closed_pretooluse_hooks() {
             .success());
         let bad = Command::new("sh").arg(&wrapper).output().unwrap();
         assert_eq!(bad.status.code(), Some(2));
+
+        // Fail closed when mayflybox is missing from PATH.
+        let wrap_dir = temp_dir("wrapper-tests");
+        let empty_path_res = Command::new("/bin/sh")
+            .arg(&wrapper)
+            .args([wrap_dir.to_str().unwrap(), "--", "/bin/true"])
+            .env("PATH", wrap_dir.to_str().unwrap())
+            .output()
+            .unwrap();
+        assert!(!empty_path_res.status.success());
+
+        // Add built mayflybox binary onto PATH and verify allow_run=false and --format override refusal.
+        let bin_dir = std::path::Path::new(env!("CARGO_BIN_EXE_mayflybox"))
+            .parent()
+            .unwrap();
+        let orig_path = std::env::var("PATH").unwrap_or_default();
+        let with_bin_path = format!("{}:{orig_path}", bin_dir.display());
+        let denied_run = Command::new("/bin/sh")
+            .arg(&wrapper)
+            .args([
+                wrap_dir.to_str().unwrap(),
+                "--ro-bind",
+                "/nonexistent/host/source:/inputs/a",
+                "--",
+                "/bin/true",
+            ])
+            .env("PATH", &with_bin_path)
+            .output()
+            .unwrap();
+        assert!(!denied_run.status.success());
+
+        let smuggled_format = Command::new("/bin/sh")
+            .arg(&wrapper)
+            .args([
+                wrap_dir.to_str().unwrap(),
+                "--format",
+                "text",
+                "--backend",
+                "\"allow_run\": true",
+                "--",
+                "/bin/true",
+            ])
+            .env("PATH", &with_bin_path)
+            .output()
+            .unwrap();
+        assert_eq!(smuggled_format.status.code(), Some(2));
+        let _ = std::fs::remove_dir_all(&wrap_dir);
     }
 }
 
@@ -457,6 +665,25 @@ fn mf21_media_assets_and_twelve_chapter_handbook() {
     ] {
         assert!(repo_root().join(rel).is_file(), "missing asset {rel}");
     }
+
+    let readme = read("README.md");
+    for needle in [
+        "explain_spec (pre-prepare + ro-bind)",
+        "inspect_root (empty dir)",
+        "inspect_root (40 runs + 40 markers)",
+        "RunReport::to_json",
+    ] {
+        assert!(
+            readme.contains(needle),
+            "README.md missing benchmark {needle}"
+        );
+    }
+
+    let sec = read("book/src/security.md");
+    assert!(
+        sec.contains("## Threat boundaries and disclosure"),
+        "book/src/security.md missing Threat boundaries and disclosure anchor"
+    );
 
     let check = Command::new(find_python())
         .args(["scripts/media/render_assets.py", "--check"])

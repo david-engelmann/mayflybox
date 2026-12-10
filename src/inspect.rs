@@ -120,7 +120,14 @@ fn read_bounded_regular_provenance(path: &Path) -> Result<String, &'static str> 
     if sym.len() > MAX_PROVENANCE_BYTES as u64 {
         return Err("oversized");
     }
-    let file = std::fs::File::open(path).map_err(|_| "unreadable")?;
+    let mut opts = std::fs::OpenOptions::new();
+    opts.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW);
+    }
+    let file = opts.open(path).map_err(|_| "unreadable")?;
     let meta = file.metadata().map_err(|_| "unreadable")?;
     if !meta.is_file() {
         return Err("non_regular");
@@ -143,8 +150,69 @@ fn read_bounded_regular_provenance(path: &Path) -> Result<String, &'static str> 
     Ok(text.trim().to_string())
 }
 
+fn strip_trailing_separators(root: &Path) -> std::path::PathBuf {
+    let raw = root.to_string_lossy();
+    let trimmed = raw.trim_end_matches(['/', '\\']);
+    if trimmed.is_empty() && !raw.is_empty() {
+        std::path::PathBuf::from("/")
+    } else if trimmed.is_empty() {
+        root.to_path_buf()
+    } else {
+        std::path::PathBuf::from(trimmed)
+    }
+}
+
 /// Strictly inspect one run root directory without modifying files, creating directories, or following symlinks.
 pub fn inspect_root(root: &Path) -> RootInspection {
+    let leaf = strip_trailing_separators(root);
+    match std::fs::symlink_metadata(&leaf) {
+        Ok(leaf_sym) => {
+            if leaf_sym.file_type().is_symlink() {
+                return RootInspection {
+                    root: leaf.to_string_lossy().into_owned(),
+                    exists: false,
+                    error: Some("root path is a symbolic link and is not followed".to_string()),
+                    entries_total: 0,
+                    valid_orphans: 0,
+                    mismatched_provenance: 0,
+                    symlinks: 1,
+                    clean_markers: 0,
+                    non_regular: 0,
+                    entries: Vec::new(),
+                };
+            }
+            if !leaf_sym.is_dir() {
+                return RootInspection {
+                    root: leaf.to_string_lossy().into_owned(),
+                    exists: false,
+                    error: Some("root path is not a directory".to_string()),
+                    entries_total: 0,
+                    valid_orphans: 0,
+                    mismatched_provenance: 0,
+                    symlinks: 0,
+                    clean_markers: 0,
+                    non_regular: 1,
+                    entries: Vec::new(),
+                };
+            }
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+        Err(err) => {
+            return RootInspection {
+                root: leaf.to_string_lossy().into_owned(),
+                exists: false,
+                error: Some(format!("root cannot be inspected: {err}")),
+                entries_total: 0,
+                valid_orphans: 0,
+                mismatched_provenance: 0,
+                symlinks: 0,
+                clean_markers: 0,
+                non_regular: 0,
+                entries: Vec::new(),
+            };
+        }
+    }
+
     let canon = canonical_root(root);
     let canon_str = canon.to_string_lossy().into_owned();
     let sym = match std::fs::symlink_metadata(&canon) {
@@ -241,11 +309,24 @@ pub fn inspect_root(root: &Path) -> RootInspection {
     };
 
     for entry in rd.flatten() {
-        report.entries_total += 1;
         let path = entry.path();
-        let name = entry.file_name().to_string_lossy().into_owned();
         let Ok(meta) = std::fs::symlink_metadata(&path) else {
             continue;
+        };
+        report.entries_total += 1;
+        let name = match entry.file_name().into_string() {
+            Ok(s) => s,
+            Err(os) => {
+                report.non_regular += 1;
+                report.entries.push(RootEntryInspection {
+                    name: os.to_string_lossy().into_owned(),
+                    kind: "non_utf8".to_string(),
+                    status: "non_utf8_ignored".to_string(),
+                    run_id: None,
+                    provenance_match: None,
+                });
+                continue;
+            }
         };
         let ftype = meta.file_type();
         if ftype.is_symlink() {

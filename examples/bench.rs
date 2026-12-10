@@ -9,6 +9,8 @@ use std::time::{Duration, Instant};
 use mayflybox::inspect::{explain_spec, inspect_root};
 use mayflybox::provenance::{sweep_orphans_in, write_provenance, PROVENANCE_NAME};
 use mayflybox::report::{Outcome, Phase, RunReport, RunSpec};
+#[cfg(target_os = "linux")]
+use mayflybox::Backend;
 
 fn temp_bench_dir(tag: &str) -> PathBuf {
     let nanos = std::time::SystemTime::now()
@@ -116,6 +118,24 @@ fn main() {
         let json = sample_report.to_json();
         black_box(json);
     });
+
+    #[cfg(target_os = "linux")]
+    {
+        let probe_root = bench_dir.join("ns-root");
+        let _ = fs::create_dir_all(&probe_root);
+        let probe_spec = RunSpec::new(vec![OsString::from("/bin/true")], probe_root);
+        let probe = mayflybox::NamespaceBackend.run(&probe_spec);
+        if probe.outcome == Outcome::Task {
+            bench("NamespaceBackend::run (/bin/true)", 20, || {
+                let rep = mayflybox::NamespaceBackend.run(black_box(&probe_spec));
+                black_box(rep);
+            });
+        } else {
+            println!("NamespaceBackend::run (/bin/true)          skipped (userns unavailable in host kernel)");
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    println!("NamespaceBackend::run (/bin/true)          skipped (Linux host required)");
 
     let _ = fs::remove_dir_all(&bench_dir);
 }

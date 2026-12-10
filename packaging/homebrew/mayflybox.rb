@@ -23,6 +23,6 @@ class Mayflybox < Formula
 
   test do
     assert_match "mayflybox #{version}", shell_output("#{bin}/mayflybox --version")
-    assert_match "\"backend\"", shell_output("#{bin}/mayflybox doctor --format json")
+    assert_match "\"default_backend\"", shell_output("#{bin}/mayflybox doctor --format json")
   end
 end

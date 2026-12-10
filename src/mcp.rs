@@ -36,13 +36,14 @@ fn read_bounded_line<R: BufRead>(reader: &mut R) -> io::Result<BoundLine> {
             break;
         }
         let newline_pos = available.iter().position(|&b| b == b'\n');
+        let content_len = newline_pos.unwrap_or(available.len());
         let take_len = newline_pos.map_or(available.len(), |p| p + 1);
         if !exceeded {
-            if raw.len() + take_len > MAX_REQUEST_BYTES + 1 {
+            if raw.len() + content_len > MAX_REQUEST_BYTES {
                 exceeded = true;
                 raw.clear();
             } else {
-                raw.extend_from_slice(&available[..take_len]);
+                raw.extend_from_slice(&available[..content_len]);
             }
         }
         reader.consume(take_len);
@@ -523,12 +524,23 @@ pub fn handle_request_line(line: &str) -> Option<String> {
         }
         None => None,
     };
+    let fallback_id = id.clone().unwrap_or(Value::Null);
     let version_ok = obj.get("jsonrpc").and_then(Value::as_str) == Some("2.0");
     let Some(method) = obj.get("method").and_then(Value::as_str) else {
-        return id.map(|req_id| rpc_error(req_id, -32600, "missing string method").to_string());
+        return Some(rpc_error(fallback_id, -32600, "missing string method").to_string());
     };
+    if method.is_empty() {
+        return Some(rpc_error(fallback_id, -32600, "method must be non-empty").to_string());
+    }
     if !version_ok {
-        return id.map(|req_id| rpc_error(req_id, -32600, "jsonrpc must equal 2.0").to_string());
+        return Some(rpc_error(fallback_id, -32600, "jsonrpc must equal 2.0").to_string());
+    }
+    if let Some(params) = obj.get("params") {
+        if !params.is_object() && !params.is_array() {
+            return Some(
+                rpc_error(fallback_id, -32602, "params must be an object or array").to_string(),
+            );
+        }
     }
     let req_id = id?;
     let response = match method {
@@ -556,8 +568,22 @@ pub fn handle_request_line(line: &str) -> Option<String> {
                 }),
             )
         }
-        "ping" => rpc_result(req_id, json!({})),
-        "tools/list" => rpc_result(req_id, tool_list_value()),
+        "ping" => {
+            if let Some(params) = obj.get("params").and_then(Value::as_object) {
+                if let Err(msg) = reject_unknown_keys(params, &[]) {
+                    return Some(rpc_error(req_id, -32602, &msg).to_string());
+                }
+            }
+            rpc_result(req_id, json!({}))
+        }
+        "tools/list" => {
+            if let Some(params) = obj.get("params").and_then(Value::as_object) {
+                if let Err(msg) = reject_unknown_keys(params, &[]) {
+                    return Some(rpc_error(req_id, -32602, &msg).to_string());
+                }
+            }
+            rpc_result(req_id, tool_list_value())
+        }
         "tools/call" => {
             let Some(params) = obj.get("params").and_then(Value::as_object) else {
                 return Some(

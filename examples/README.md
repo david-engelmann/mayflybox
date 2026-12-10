@@ -9,6 +9,6 @@ Runnable Rust, Python, benchmark, and hook recipes shipped with `mayflybox` (`v0
 
 ## Benchmarks and hooks
 
-- [bench.rs](bench.rs) measures `explain_spec`, `inspect_root`, `sweep_orphans_in`, and `RunReport` JSON serialization (`cargo run --release --example bench`).
+- [bench.rs](bench.rs) measures `explain_spec`, `inspect_root`, `sweep_orphans_in`, `RunReport` JSON serialization, and optional Linux namespace startup latency (`cargo run --release --example bench`).
 - [claude-pre-tool-use.py](hooks/claude-pre-tool-use.py) guards `.mayfly-provenance`, `.mayfly-clean-*`, `--net`, and `--ro-bind` safety from Claude Code `PreToolUse` stdin JSON.
 - [shell-wrapper.sh](hooks/shell-wrapper.sh) verifies `mayflybox explain --format json` certifies `allow_run` true before launching `mayflybox run`.

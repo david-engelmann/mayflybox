@@ -10,6 +10,18 @@ fi
 ROOT_DIR="$1"
 shift
 
+for arg in "$@"; do
+  case "$arg" in
+    --)
+      break
+      ;;
+    --format|--format=*|--root|--root=*)
+      echo "refusing launch: caller may not override --root or --format" >&2
+      exit 2
+      ;;
+  esac
+done
+
 # Pre-flight validation using read-only `mayflybox explain`: fails closed if
 # `mayflybox` is missing (exit 127), arguments are malformed (exit 2), or any
 # bound or `--ro-bind` check fails (`allow_run` false or non-zero exit).

@@ -156,16 +156,10 @@ if [ -z "$EXPECTED_SHA" ]; then
     echo "error: failed to download SHA256SUMS.txt or ${ARCHIVE}.sha256" >&2
     exit 1
   }
-  EXPECTED_SHA="$(awk '{ sub(/\r$/, ""); print $1; exit }' "$TMP_DIR/${ARCHIVE}.sha256")"
+  EXPECTED_SHA="$(awk -v name="$ARCHIVE" '{ sub(/\r$/, ""); if (NF == 1 || $2 == name || $2 == ("*" name)) { print $1; exit } }' "$TMP_DIR/${ARCHIVE}.sha256")"
 fi
 
 EXPECTED_SHA="$(printf '%s' "$EXPECTED_SHA" | tr 'A-F' 'a-f')"
-case "$EXPECTED_SHA" in
-  *[!0-9a-f]*|""|?????????????????????????????????????????????????????????????????*)
-    ;;
-  *)
-    ;;
-esac
 if [ "${#EXPECTED_SHA}" -ne 64 ]; then
   echo "error: invalid expected SHA-256 digest for $ARCHIVE" >&2
   exit 1
@@ -191,7 +185,7 @@ tar -xzf "$TMP_DIR/$ARCHIVE" -C "$TMP_DIR/extract"
 }
 
 mkdir -p "$BIN_DIR"
-STAGED_BIN="$BIN_DIR/.${BIN_NAME}.tmp.$$"
+STAGED_BIN="$(mktemp "$BIN_DIR/.${BIN_NAME}.tmp.XXXXXX")"
 cp "$TMP_DIR/extract/$BIN_NAME" "$STAGED_BIN"
 chmod 0755 "$STAGED_BIN"
 mv -f "$STAGED_BIN" "$BIN_DIR/$BIN_NAME"

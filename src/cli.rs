@@ -78,6 +78,7 @@ const USAGE: &str = "usage: mayflybox run --root DIR [--backend NAME] [--allow-e
 /// carries a ceiling and a widest count refusal where it
 /// carries none.
 fn bound_value(
+    subcommand: &str,
     value: Option<OsString>,
     name: &str,
     floor: u64,
@@ -85,11 +86,11 @@ fn bound_value(
     ceiling: Option<u64>,
     err: &mut dyn Write,
 ) -> Result<u64, i32> {
-    let value = string_value(value, name, err)?;
+    let value = string_value(subcommand, value, name, err)?;
     let ceiling_refusal = |err: &mut dyn Write, ceiling: u64| {
         let _ = writeln!(
             err,
-            "mayflybox run needs {} of at most {} seconds",
+            "{subcommand} needs {} of at most {} seconds",
             name, ceiling
         );
     };
@@ -107,21 +108,21 @@ fn bound_value(
                 } else {
                     let _ = writeln!(
                         err,
-                        "mayflybox run needs a value after {} no larger than {}",
+                        "{subcommand} needs a value after {} no larger than {}",
                         name,
                         u64::MAX
                     );
                 }
                 return Err(2);
             }
-            let _ = writeln!(err, "mayflybox run needs a whole number after {}", name);
+            let _ = writeln!(err, "{subcommand} needs a whole number after {}", name);
             return Err(2);
         }
     };
     if parsed < floor {
         let _ = writeln!(
             err,
-            "mayflybox run needs {} of at least {} {}",
+            "{subcommand} needs {} of at least {} {}",
             name, floor, floor_unit
         );
         return Err(2);
@@ -142,14 +143,47 @@ fn bound_value(
 /// refusal; the string options read through here, and the
 /// refusal is the one sentence every valued option answers
 /// with where its value is missing or option shaped.
-fn string_value(value: Option<OsString>, name: &str, err: &mut dyn Write) -> Result<OsString, i32> {
+fn string_value(
+    subcommand: &str,
+    value: Option<OsString>,
+    name: &str,
+    err: &mut dyn Write,
+) -> Result<OsString, i32> {
     match value {
         Some(value) => Ok(value),
         None => {
-            let _ = writeln!(err, "mayflybox run needs a value after {}", name);
+            let _ = writeln!(err, "{subcommand} needs a value after {}", name);
             Err(2)
         }
     }
+}
+
+fn parse_output_format(
+    subcommand: &str,
+    value: OsString,
+    err: &mut dyn Write,
+) -> Result<String, i32> {
+    let fmt_s = value.to_string_lossy().into_owned();
+    if fmt_s != "json" && fmt_s != "text" {
+        let _ = writeln!(err, "{subcommand} needs --format json or text");
+        return Err(2);
+    }
+    Ok(fmt_s)
+}
+
+fn build_run_spec(parsed: &ParsedRunOptions, command: Vec<OsString>, root: PathBuf) -> RunSpec {
+    let mut allow_env = parsed.allow_env.clone();
+    if allow_env.is_empty() {
+        allow_env.push(OsString::from("PATH"));
+    }
+    let mut spec = RunSpec::new(command, root);
+    spec.allow_env = allow_env;
+    spec.ro_binds = parsed.ro_binds.clone();
+    spec.network = parsed.network;
+    spec.timeout_seconds = parsed.timeout_seconds;
+    spec.max_cpu_seconds = parsed.max_cpu_seconds;
+    spec.max_memory_bytes = parsed.max_memory_bytes;
+    spec
 }
 
 struct ParsedRunOptions {
@@ -204,22 +238,23 @@ fn parse_run_options(
         }
         match text.as_str() {
             "--root" => {
-                let value = string_value(option_value(rest, index), "--root", err)?;
+                let value = string_value(subcommand, option_value(rest, index), "--root", err)?;
                 root = Some(PathBuf::from(value));
                 index += 2;
             }
             "--backend" => {
-                let value = string_value(option_value(rest, index), "--backend", err)?;
+                let value = string_value(subcommand, option_value(rest, index), "--backend", err)?;
                 backend = value.to_string_lossy().into_owned();
                 index += 2;
             }
             "--allow-env" => {
-                let value = string_value(option_value(rest, index), "--allow-env", err)?;
+                let value =
+                    string_value(subcommand, option_value(rest, index), "--allow-env", err)?;
                 allow_env.push(value);
                 index += 2;
             }
             "--ro-bind" => {
-                let raw = string_value(option_value(rest, index), "--ro-bind", err)?;
+                let raw = string_value(subcommand, option_value(rest, index), "--ro-bind", err)?;
                 let bytes = raw.as_os_str().as_bytes();
                 let Some(colon) = bytes.iter().position(|&b| b == b':') else {
                     let _ = writeln!(err, "{subcommand} needs --ro-bind in HOST:SANDBOX form");
@@ -256,6 +291,7 @@ fn parse_run_options(
             }
             "--timeout" => {
                 let value = bound_value(
+                    subcommand,
                     option_value(rest, index),
                     "--timeout",
                     TIMEOUT_FLOOR_SECONDS,
@@ -268,6 +304,7 @@ fn parse_run_options(
             }
             "--max-cpu" => {
                 let value = bound_value(
+                    subcommand,
                     option_value(rest, index),
                     "--max-cpu",
                     MAX_CPU_FLOOR_SECONDS,
@@ -280,6 +317,7 @@ fn parse_run_options(
             }
             "--max-memory" => {
                 let value = bound_value(
+                    subcommand,
                     option_value(rest, index),
                     "--max-memory",
                     MAX_MEMORY_FLOOR_BYTES,
@@ -291,13 +329,8 @@ fn parse_run_options(
                 index += 2;
             }
             "--format" if allow_format => {
-                let value = string_value(option_value(rest, index), "--format", err)?;
-                let fmt_s = value.to_string_lossy().into_owned();
-                if fmt_s != "json" && fmt_s != "text" {
-                    let _ = writeln!(err, "{subcommand} needs --format json or text");
-                    return Err(2);
-                }
-                format = fmt_s;
+                let value = string_value(subcommand, option_value(rest, index), "--format", err)?;
+                format = parse_output_format(subcommand, value, err)?;
                 index += 2;
             }
             _ => {
@@ -338,25 +371,27 @@ fn handle_doctor(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) ->
     while idx < args.len() {
         let tok = args[idx].to_string_lossy();
         match tok.as_ref() {
-            "--root" => match string_value(option_value(args, idx), "--root", err) {
-                Ok(v) => {
-                    root = Some(PathBuf::from(v));
-                    idx += 2;
-                }
-                Err(code) => return code,
-            },
-            "--format" => match string_value(option_value(args, idx), "--format", err) {
-                Ok(v) => {
-                    let s = v.to_string_lossy().into_owned();
-                    if s != "json" && s != "text" {
-                        let _ = writeln!(err, "mayflybox doctor needs --format json or text");
-                        return 2;
+            "--root" => {
+                match string_value("mayflybox doctor", option_value(args, idx), "--root", err) {
+                    Ok(v) => {
+                        root = Some(PathBuf::from(v));
+                        idx += 2;
                     }
-                    format = s;
-                    idx += 2;
+                    Err(code) => return code,
                 }
-                Err(code) => return code,
-            },
+            }
+            "--format" => {
+                match string_value("mayflybox doctor", option_value(args, idx), "--format", err) {
+                    Ok(v) => match parse_output_format("mayflybox doctor", v, err) {
+                        Ok(s) => {
+                            format = s;
+                            idx += 2;
+                        }
+                        Err(code) => return code,
+                    },
+                    Err(code) => return code,
+                }
+            }
             other => {
                 let _ = writeln!(err, "mayflybox doctor does not know the argument {other}");
                 let _ = writeln!(err, "{DOCTOR_USAGE}");
@@ -382,25 +417,16 @@ fn handle_explain(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -
         Ok(opts) => opts,
         Err(code) => return code,
     };
-    let mut allow_env = parsed.allow_env;
-    if allow_env.is_empty() {
-        allow_env.push(OsString::from("PATH"));
-    }
     let root = parsed
         .root
+        .clone()
         .unwrap_or_else(|| PathBuf::from("/tmp/mayfly-runs"));
     let cmd = if parsed.command.is_empty() {
         vec![OsString::from("/bin/true")]
     } else {
-        parsed.command
+        parsed.command.clone()
     };
-    let mut spec = RunSpec::new(cmd, root);
-    spec.allow_env = allow_env;
-    spec.ro_binds = parsed.ro_binds;
-    spec.network = parsed.network;
-    spec.timeout_seconds = parsed.timeout_seconds;
-    spec.max_cpu_seconds = parsed.max_cpu_seconds;
-    spec.max_memory_bytes = parsed.max_memory_bytes;
+    let spec = build_run_spec(&parsed, cmd, root);
     let rep = explain_spec(&parsed.backend, &spec);
     let rendered = if parsed.format == "text" {
         format_explain_text(&rep)
@@ -514,12 +540,12 @@ pub fn cli_main(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> 
         Ok(opts) => opts,
         Err(code) => return code,
     };
-    let command = parsed.command;
+    let command = parsed.command.clone();
     if command.is_empty() {
         let _ = writeln!(err, "mayflybox run needs a command after --");
         return 2;
     }
-    let root = match parsed.root {
+    let root = match parsed.root.clone() {
         Some(root) => root,
         None => {
             let _ = writeln!(err, "mayflybox run needs a --root directory");
@@ -527,17 +553,7 @@ pub fn cli_main(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> 
             return 2;
         }
     };
-    let mut allow_env = parsed.allow_env;
-    if allow_env.is_empty() {
-        allow_env.push(OsString::from("PATH"));
-    }
-    let mut spec = RunSpec::new(command.clone(), root);
-    spec.allow_env = allow_env;
-    spec.ro_binds = parsed.ro_binds;
-    spec.network = parsed.network;
-    spec.timeout_seconds = parsed.timeout_seconds;
-    spec.max_cpu_seconds = parsed.max_cpu_seconds;
-    spec.max_memory_bytes = parsed.max_memory_bytes;
+    let spec = build_run_spec(&parsed, command.clone(), root);
     let backend = parsed.backend;
     let report = match get_backend(&backend) {
         Ok(backend_impl) => backend_impl.run(&spec),
