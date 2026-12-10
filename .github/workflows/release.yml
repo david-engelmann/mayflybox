@@ -143,7 +143,9 @@ jobs:
           merge-multiple: true
       - name: Generate combined SHA256SUMS.txt
         shell: bash
-        run: (cd release-assets && sha256sum *.tar.gz | tr -d '\r' > SHA256SUMS.txt)
+        run: |
+          (cd release-assets && sha256sum *.tar.gz | tr -d '\r' > ../SHA256SUMS.txt)
+          mv SHA256SUMS.txt release-assets/SHA256SUMS.txt
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
         with:
           subject-path: release-assets/*.tar.gz
