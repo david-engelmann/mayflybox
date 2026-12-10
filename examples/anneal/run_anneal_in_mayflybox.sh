@@ -5,11 +5,14 @@ set -euo pipefail
 # Phase 1 runs `cargo anneal setup` outside the box (network on).
 # Phase 2 runs `cargo anneal verify --format json` inside mayflybox (network off)
 # with the Anneal toolchain cache mounted read-only via --ro-bind and artifacts
-# written inside /work. Never passes --allow-unsandboxed-elaboration.
+# written inside /work. Remaps mayflybox's UID 0 to unprivileged UID 1000 via
+# `unshare --user --map-user=1000 --map-group=1000 --setgroups=deny` so
+# Anneal's own ExecSeal containment activates without `--allow-unsandboxed-elaboration`.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MODE="verify"
 MUTATE_FAIL=0
+DIRECT_UID0=0
 MAYFLYBOX_BIN="${MAYFLYBOX_BIN:-mayflybox}"
 SANDBOX_ROOT="${SANDBOX_ROOT:-/tmp/mayflybox-anneal}"
 CRATE_DIR="${CRATE_DIR:-$SCRIPT_DIR/fixture}"
@@ -23,6 +26,10 @@ while [ "$#" -gt 0 ]; do
       ;;
     --fail-proof)
       MUTATE_FAIL=1
+      shift
+      ;;
+    --direct-uid0)
+      DIRECT_UID0=1
       shift
       ;;
     --sandbox-root)
@@ -97,22 +104,59 @@ if [ "$MUTATE_FAIL" = "1" ]; then
   INNER_MUTATE='printf "pub fn zero() -> u64 {\n    1\n}\n" > /work/crate/src/lib.rs'
 fi
 
+VERIFY_BODY='
+  mkdir -p /work/home /work/cargo-home /work/crate
+  cp -R /crate/. /work/crate
+  '"$INNER_MUTATE"'
+  export HOME=/work/home
+  export CARGO_HOME=/work/cargo-home
+  if [ -d /opt/rustup ]; then
+    export RUSTUP_HOME=/opt/rustup
+  fi
+  export XDG_CACHE_HOME=/anneal-cache
+  export CARGO_TARGET_DIR=/work/target
+  export TMPDIR=/tmp
+  export PATH="/opt/cargo-bin:/usr/local/bin:/usr/bin:/bin"
+  set +e
+  cargo-anneal verify --request /work/crate/request.json --artifacts /work/artifacts --format json > /work/receipt.json
+  rc=$?
+  set -e
+  python3 -c '\''
+import json, sys
+raw = open("/work/receipt.json", "rb").read()
+try:
+    data = json.loads(raw)
+except Exception:
+    sys.stdout.buffer.write(raw)
+    sys.exit(0)
+compact = json.dumps(data, separators=(",", ":"))
+if len(compact) <= 3900:
+    print(compact)
+else:
+    summary = {
+        "schema_version": data.get("schema_version"),
+        "status": data.get("status"),
+        "elaboration_sandbox": data.get("elaboration_sandbox"),
+        "taint_reasons": data.get("taint_reasons"),
+        "deferred": data.get("deferred"),
+        "truncated_for_stdout_tail": True,
+        "full_receipt_bytes": len(raw),
+    }
+    print(json.dumps(summary, separators=(",", ":")))
+'\''
+  exit "$rc"
+'
+
+if [ "$DIRECT_UID0" = "1" ]; then
+  exec "$MAYFLYBOX_BIN" run \
+    --root "$SANDBOX_ROOT" \
+    --timeout 120 \
+    "${BIND_ARGS[@]}" \
+    -- /bin/sh -eu -c "$VERIFY_BODY"
+fi
+
 exec "$MAYFLYBOX_BIN" run \
   --root "$SANDBOX_ROOT" \
   --timeout 120 \
   "${BIND_ARGS[@]}" \
-  -- /bin/sh -eu -c "
-    mkdir -p /work/home /work/cargo-home /work/crate
-    cp -R /crate/. /work/crate
-    $INNER_MUTATE
-    export HOME=/work/home
-    export CARGO_HOME=/work/cargo-home
-    if [ -d /opt/rustup ]; then
-      export RUSTUP_HOME=/opt/rustup
-    fi
-    export XDG_CACHE_HOME=/anneal-cache
-    export CARGO_TARGET_DIR=/work/target
-    export TMPDIR=/tmp
-    export PATH=\"/opt/cargo-bin:/usr/local/bin:/usr/bin:/bin\"
-    cargo-anneal verify --request /work/crate/request.json --artifacts /work/artifacts --format json
-  "
+  -- unshare --user --map-user=1000 --map-group=1000 --setgroups=deny -- /bin/sh -eu -c "$VERIFY_BODY"

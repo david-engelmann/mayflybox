@@ -62,6 +62,26 @@ jobs:
           RUNNER="$PWD/examples/anneal/run_anneal_in_mayflybox.sh"
           chmod +x "$RUNNER"
 
+          # 0. Direct UID 0 inside mayflybox fails closed at exit 2 without UID remapping
+          MAYFLYBOX_BIN="$MAYFLY_BIN" ANNEAL_CACHE_HOME="${HOME}/.cache" \
+            "$RUNNER" --direct-uid0 verify > direct_uid0_report.json 2> direct_uid0_stderr.txt
+          uid0_rc=$?
+          echo "=== DIRECT UID0 exit code: $uid0_rc ==="
+          cat direct_uid0_report.json
+          if [ "$uid0_rc" -ne 2 ]; then
+            echo "expected exit code 2 for direct euid==0 fail-closed check, got $uid0_rc"
+            exit 1
+          fi
+          python3 - <<'PY' || exit 1
+          import json
+          report = json.load(open("direct_uid0_report.json"))
+          assert report["outcome"] == "task", report
+          assert report["task_exit_code"] == 2, report
+          receipt = json.loads(report["stdout_tail"])
+          assert receipt["status"] == "tool_failed", receipt
+          assert receipt["phase"] == "sandbox", receipt
+          PY
+
           # 1. Passing fixture crate inside mayflybox (network off, ro cache, /work artifacts)
           MAYFLYBOX_BIN="$MAYFLY_BIN" ANNEAL_CACHE_HOME="${HOME}/.cache" \
             "$RUNNER" verify > pass_report.json 2> pass_stderr.txt
