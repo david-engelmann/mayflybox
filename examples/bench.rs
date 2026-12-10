@@ -9,8 +9,6 @@ use std::time::{Duration, Instant};
 use mayflybox::inspect::{explain_spec, inspect_root};
 use mayflybox::provenance::{sweep_orphans_in, write_provenance, PROVENANCE_NAME};
 use mayflybox::report::{Outcome, Phase, RunReport, RunSpec};
-#[cfg(target_os = "linux")]
-use mayflybox::Backend;
 
 fn temp_bench_dir(tag: &str) -> PathBuf {
     let nanos = std::time::SystemTime::now()
@@ -121,13 +119,25 @@ fn main() {
 
     #[cfg(target_os = "linux")]
     {
+        if let Ok(exe) = std::env::current_exe() {
+            if let Some(bin) = exe
+                .parent()
+                .and_then(|p| p.parent())
+                .map(|d| d.join("mayflybox"))
+            {
+                if bin.is_file() {
+                    mayflybox::set_helper_exe(&bin);
+                }
+            }
+        }
         let probe_root = bench_dir.join("ns-root");
         let _ = fs::create_dir_all(&probe_root);
         let probe_spec = RunSpec::new(vec![OsString::from("/bin/true")], probe_root);
-        let probe = mayflybox::NamespaceBackend.run(&probe_spec);
+        let backend = mayflybox::NamespaceBackend::new();
+        let probe = backend.run(&probe_spec);
         if probe.outcome == Outcome::Task {
             bench("NamespaceBackend::run (/bin/true)", 20, || {
-                let rep = mayflybox::NamespaceBackend.run(black_box(&probe_spec));
+                let rep = backend.run(black_box(&probe_spec));
                 black_box(rep);
             });
         } else {
