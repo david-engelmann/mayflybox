@@ -2,6 +2,12 @@
 
 All notable changes to mayflybox (formerly mayfly) are recorded in this file.
 
+## 0.4.0 on 2026-12-09
+
+- Hardened supply-chain security under `MF-19` with `deny.toml`, `.codexignore`, `.github/dependabot.yml`, 40-character hexadecimal SHA-pinned Node-24 workflows, `cargo deny` CI checks, SLSA build provenance attestations in `release.yml`, stricter 64-hex and atomic staging in `install.sh`, `packaging/homebrew/mayflybox.rb`, and `examples/bench.rs`.
+- Added cross-platform read-only `mayflybox doctor`, `mayflybox explain`, `mayflybox mcp`, and `mayflybox mcp-config` (`claude`, `codex`, `cursor`, `generic`) backed by `src/inspect.rs` and `src/mcp.rs` under `MF-20`, plus `.claude-plugin`, `.codex-plugin`, `.cursor-plugin`, `skills/mayflybox/SKILL.md`, and fail-closed `examples/hooks/` wrappers.
+- Expanded the operator handbook under `book/` to twelve chapters, shipped deterministic SVG/PNG/GIF showcase generation under `scripts/media/render_assets.py` and `docs/media/`, and refreshed `README.md` for `v0.4.0` under `MF-21`.
+
 ## 0.3.0 on 2026-12-03
 
 - Renamed the published Rust crate, library, and CLI binary from `mayfly` to `mayflybox` while preserving in-sandbox guest compatibility (`hostname` `mayfly`, `MAYFLY_SANDBOX=namespace`, `"backend": "namespace"`, `.mayfly-provenance`, `.mayfly-clean-`, and `MAYFLY_INTERNAL_TOKEN`) under `MF-18`.

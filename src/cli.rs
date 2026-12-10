@@ -17,30 +17,47 @@ use std::io::Write;
 use std::os::unix::ffi::OsStrExt;
 use std::path::PathBuf;
 
+use crate::inspect::{
+    doctor_report, doctor_report_to_value, explain_report_to_value, explain_spec,
+    format_doctor_text, format_explain_text,
+};
+use crate::mcp::{mcp_config_json, serve_stdio};
 use crate::{
     get_backend, Outcome, RunReport, RunSpec, HARNESS_EXIT_CODE, MAX_CPU_CEILING_SECONDS,
     MAX_CPU_FLOOR_SECONDS, MAX_MEMORY_FLOOR_BYTES, TIMEOUT_FLOOR_SECONDS,
 };
 
+fn write_line_checked(out: &mut dyn Write, err: &mut dyn Write, text: &str) -> i32 {
+    if writeln!(out, "{text}").and_then(|_| out.flush()).is_err() {
+        let _ = writeln!(err, "mayflybox could not write its output");
+        return HARNESS_EXIT_CODE;
+    }
+    0
+}
+
 fn completions_script(shell: &str) -> Option<&'static str> {
     match shell {
         "bash" => Some(
-            "_mayflybox_completions() {\n    local cur prev\n    cur=\"${COMP_WORDS[COMP_CWORD]}\"\n    prev=\"${COMP_WORDS[COMP_CWORD-1]}\"\n    if [[ ${COMP_CWORD} -eq 1 ]]; then\n        COMPREPLY=( $(compgen -W \"run completions -h --help -V --version --root --backend --allow-env --ro-bind --net --timeout --max-cpu --max-memory\" -- \"${cur}\") )\n        return 0\n    fi\n    if [[ \"${prev}\" == \"completions\" ]]; then\n        COMPREPLY=( $(compgen -W \"bash zsh fish powershell\" -- \"${cur}\") )\n        return 0\n    fi\n    COMPREPLY=( $(compgen -W \"run completions -h --help -V --version --root --backend --allow-env --ro-bind --net --timeout --max-cpu --max-memory\" -- \"${cur}\") )\n}\ncomplete -F _mayflybox_completions mayflybox\n",
+            "_mayflybox_completions() {\n    local cur prev\n    cur=\"${COMP_WORDS[COMP_CWORD]}\"\n    prev=\"${COMP_WORDS[COMP_CWORD-1]}\"\n    if [[ ${COMP_CWORD} -eq 1 ]]; then\n        COMPREPLY=( $(compgen -W \"run doctor explain mcp mcp-config completions -h --help -V --version --root --backend --allow-env --ro-bind --net --timeout --max-cpu --max-memory --format --client\" -- \"${cur}\") )\n        return 0\n    fi\n    if [[ \"${prev}\" == \"completions\" ]]; then\n        COMPREPLY=( $(compgen -W \"bash zsh fish powershell\" -- \"${cur}\") )\n        return 0\n    fi\n    if [[ \"${prev}\" == \"--client\" || \"${prev}\" == \"mcp-config\" ]]; then\n        COMPREPLY=( $(compgen -W \"claude codex cursor generic\" -- \"${cur}\") )\n        return 0\n    fi\n    COMPREPLY=( $(compgen -W \"run doctor explain mcp mcp-config completions -h --help -V --version --root --backend --allow-env --ro-bind --net --timeout --max-cpu --max-memory --format --client\" -- \"${cur}\") )\n}\ncomplete -F _mayflybox_completions mayflybox\n",
         ),
         "zsh" => Some(
-            "#compdef mayflybox\n_mayflybox() {\n    local -a subcommands\n    subcommands=('run' 'completions')\n    if (( CURRENT == 2 )); then\n        _describe 'command' subcommands\n    elif [[ ${words[2]} == completions ]]; then\n        compadd bash zsh fish powershell\n    else\n        _files\n    fi\n}\ncompdef _mayflybox mayflybox\n",
+            "#compdef mayflybox\n_mayflybox() {\n    local -a subcommands\n    subcommands=('run' 'doctor' 'explain' 'mcp' 'mcp-config' 'completions')\n    if (( CURRENT == 2 )); then\n        _describe 'command' subcommands\n    elif [[ ${words[2]} == completions ]]; then\n        compadd bash zsh fish powershell\n    elif [[ ${words[2]} == mcp-config ]]; then\n        compadd claude codex cursor generic\n    else\n        _files\n    fi\n}\ncompdef _mayflybox mayflybox\n",
         ),
         "fish" => Some(
-            "complete -c mayflybox -n '__fish_use_subcommand' -a 'run'\ncomplete -c mayflybox -n '__fish_use_subcommand' -a 'completions'\ncomplete -c mayflybox -n '__fish_seen_subcommand_from completions' -a 'bash zsh fish powershell'\n",
+            "complete -c mayflybox -n '__fish_use_subcommand' -a 'run doctor explain mcp mcp-config completions'\ncomplete -c mayflybox -n '__fish_seen_subcommand_from completions' -a 'bash zsh fish powershell'\ncomplete -c mayflybox -n '__fish_seen_subcommand_from mcp-config' -a 'claude codex cursor generic'\n",
         ),
         "powershell" => Some(
-            "Register-ArgumentCompleter -Native -CommandName mayflybox -ScriptBlock {\n    param($wordToComplete, $commandAst, $cursorPosition)\n    $items = @('run', 'completions', '-h', '--help', '-V', '--version', '--root', '--backend', '--allow-env', '--ro-bind', '--net', '--timeout', '--max-cpu', '--max-memory', 'bash', 'zsh', 'fish', 'powershell')\n    $items | Where-Object { $_ -like \"$wordToComplete*\" } | ForEach-Object {\n        [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)\n    }\n}\n",
+            "Register-ArgumentCompleter -Native -CommandName mayflybox -ScriptBlock {\n    param($wordToComplete, $commandAst, $cursorPosition)\n    $items = @('run', 'doctor', 'explain', 'mcp', 'mcp-config', 'completions', '-h', '--help', '-V', '--version', '--root', '--backend', '--allow-env', '--ro-bind', '--net', '--timeout', '--max-cpu', '--max-memory', '--format', '--client', 'bash', 'zsh', 'fish', 'powershell', 'claude', 'codex', 'cursor', 'generic', 'json', 'text')\n    $items | Where-Object { $_ -like \"$wordToComplete*\" } | ForEach-Object {\n        [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)\n    }\n}\n",
         ),
         _ => None,
     }
 }
 
 const COMPLETIONS_USAGE: &str = "usage: mayflybox completions {bash,zsh,fish,powershell}";
+const DOCTOR_USAGE: &str = "usage: mayflybox doctor [--root DIR] [--format {json,text}]";
+const EXPLAIN_USAGE: &str = "usage: mayflybox explain [--root DIR] [--backend NAME] [--allow-env KEY]... [--ro-bind HOST:SANDBOX]... [--net] [--timeout SECONDS] [--max-cpu SECONDS] [--max-memory BYTES] [--format {json,text}] [-- COMMAND...]";
+const MCP_USAGE: &str = "usage: mayflybox mcp";
+const MCP_CONFIG_USAGE: &str = "usage: mayflybox mcp-config --client {claude,codex,cursor,generic}";
 const USAGE: &str = "usage: mayflybox run --root DIR [--backend NAME] [--allow-env KEY]... [--ro-bind HOST:SANDBOX]... [--net] [--timeout SECONDS] [--max-cpu SECONDS] [--max-memory BYTES] -- COMMAND...";
 
 /// Read one bound option value in the refusal classes the
@@ -135,76 +152,36 @@ fn string_value(value: Option<OsString>, name: &str, err: &mut dyn Write) -> Res
     }
 }
 
-/// The command line entry point. The argument list excludes the
-/// program name. Output goes to the two writers, and the return
-/// value is the process exit code.
-pub fn cli_main(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    if args.len() == 1 {
-        let sole = args[0].as_os_str();
-        if sole == "-h" || sole == "--help" {
-            if writeln!(out, "{}", USAGE)
-                .and_then(|_| out.flush())
-                .is_err()
-            {
-                let _ = writeln!(err, "mayflybox could not write its output");
-                return HARNESS_EXIT_CODE;
-            }
-            return 0;
+struct ParsedRunOptions {
+    root: Option<PathBuf>,
+    backend: String,
+    allow_env: Vec<OsString>,
+    ro_binds: Vec<(PathBuf, PathBuf)>,
+    network: bool,
+    timeout_seconds: Option<u64>,
+    max_cpu_seconds: Option<u64>,
+    max_memory_bytes: Option<u64>,
+    format: String,
+    command: Vec<OsString>,
+}
+
+fn option_value(rest: &[OsString], index: usize) -> Option<OsString> {
+    rest.get(index + 1).and_then(|value| {
+        if value.to_string_lossy().starts_with('-') {
+            None
+        } else {
+            Some(value.clone())
         }
-        if sole == "-V" || sole == "--version" {
-            if writeln!(out, "mayflybox {}", env!("CARGO_PKG_VERSION"))
-                .and_then(|_| out.flush())
-                .is_err()
-            {
-                let _ = writeln!(err, "mayflybox could not write its output");
-                return HARNESS_EXIT_CODE;
-            }
-            return 0;
-        }
-    }
-    if args.first().map(|a| a.as_os_str()) == Some(OsStr::new("completions")) {
-        return match args.get(1).map(|a| a.to_string_lossy()) {
-            Some(flag) if args.len() == 2 && (flag == "-h" || flag == "--help") => {
-                if writeln!(out, "{}", COMPLETIONS_USAGE)
-                    .and_then(|_| out.flush())
-                    .is_err()
-                {
-                    let _ = writeln!(err, "mayflybox could not write its output");
-                    return HARNESS_EXIT_CODE;
-                }
-                0
-            }
-            Some(shell) if args.len() == 2 => match completions_script(&shell) {
-                Some(script) => {
-                    if out
-                        .write_all(script.as_bytes())
-                        .and_then(|_| out.flush())
-                        .is_err()
-                    {
-                        let _ = writeln!(err, "mayflybox could not write its output");
-                        return HARNESS_EXIT_CODE;
-                    }
-                    0
-                }
-                None => {
-                    let _ = writeln!(
-                        err,
-                        "mayflybox completions needs bash, zsh, fish, or powershell"
-                    );
-                    2
-                }
-            },
-            _ => {
-                let _ = writeln!(err, "{}", COMPLETIONS_USAGE);
-                2
-            }
-        };
-    }
-    if args.is_empty() || args[0].as_os_str() != "run" {
-        let _ = writeln!(err, "{}", USAGE);
-        return 2;
-    }
-    let rest = &args[1..];
+    })
+}
+
+fn parse_run_options(
+    subcommand: &str,
+    usage: &str,
+    rest: &[OsString],
+    allow_format: bool,
+    err: &mut dyn Write,
+) -> Result<ParsedRunOptions, i32> {
     let mut root: Option<PathBuf> = None;
     let mut backend = "namespace".to_string();
     let mut allow_env: Vec<OsString> = Vec::new();
@@ -214,21 +191,10 @@ pub fn cli_main(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> 
     let mut timeout_seconds: Option<u64> = None;
     let mut max_cpu_seconds: Option<u64> = None;
     let mut max_memory_bytes: Option<u64> = None;
+    let mut format = "json".to_string();
     let mut command: Vec<OsString> = Vec::new();
     let mut index = 0;
-    // The value an option takes. A token that starts with a
-    // hyphen is an option shape, never a value, so an option
-    // followed by one is missing its value, the same refusal
-    // the argparse command line of Round 1 made.
-    let option_value = |rest: &[OsString], index: usize| -> Option<OsString> {
-        rest.get(index + 1).and_then(|value| {
-            if value.to_string_lossy().starts_with('-') {
-                None
-            } else {
-                Some(value.clone())
-            }
-        })
-    };
+
     while index < rest.len() {
         let arg = &rest[index];
         let text = arg.to_string_lossy().into_owned();
@@ -238,41 +204,32 @@ pub fn cli_main(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> 
         }
         match text.as_str() {
             "--root" => {
-                match string_value(option_value(rest, index), "--root", err) {
-                    Ok(value) => root = Some(PathBuf::from(value)),
-                    Err(code) => return code,
-                }
+                let value = string_value(option_value(rest, index), "--root", err)?;
+                root = Some(PathBuf::from(value));
                 index += 2;
             }
             "--backend" => {
-                match string_value(option_value(rest, index), "--backend", err) {
-                    Ok(value) => backend = value.to_string_lossy().into_owned(),
-                    Err(code) => return code,
-                }
+                let value = string_value(option_value(rest, index), "--backend", err)?;
+                backend = value.to_string_lossy().into_owned();
                 index += 2;
             }
             "--allow-env" => {
-                match string_value(option_value(rest, index), "--allow-env", err) {
-                    Ok(value) => allow_env.push(value),
-                    Err(code) => return code,
-                }
+                let value = string_value(option_value(rest, index), "--allow-env", err)?;
+                allow_env.push(value);
                 index += 2;
             }
             "--ro-bind" => {
-                let raw = match string_value(option_value(rest, index), "--ro-bind", err) {
-                    Ok(value) => value,
-                    Err(code) => return code,
-                };
+                let raw = string_value(option_value(rest, index), "--ro-bind", err)?;
                 let bytes = raw.as_os_str().as_bytes();
                 let Some(colon) = bytes.iter().position(|&b| b == b':') else {
-                    let _ = writeln!(err, "mayflybox run needs --ro-bind in HOST:SANDBOX form");
-                    return 2;
+                    let _ = writeln!(err, "{subcommand} needs --ro-bind in HOST:SANDBOX form");
+                    return Err(2);
                 };
                 let host_bytes = &bytes[..colon];
                 let sandbox_bytes = &bytes[colon + 1..];
                 if host_bytes.is_empty() || sandbox_bytes.is_empty() {
-                    let _ = writeln!(err, "mayflybox run needs --ro-bind in HOST:SANDBOX form");
-                    return 2;
+                    let _ = writeln!(err, "{subcommand} needs --ro-bind in HOST:SANDBOX form");
+                    return Err(2);
                 }
                 let pair = (
                     PathBuf::from(OsStr::from_bytes(host_bytes)),
@@ -287,8 +244,8 @@ pub fn cli_main(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> 
                         ro_binds.push(pair);
                     }
                     Err(detail) => {
-                        let _ = writeln!(err, "mayflybox run refused --ro-bind, {}", detail);
-                        return 2;
+                        let _ = writeln!(err, "{subcommand} refused --ro-bind, {}", detail);
+                        return Err(2);
                     }
                 }
                 index += 2;
@@ -298,52 +255,56 @@ pub fn cli_main(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> 
                 index += 1;
             }
             "--timeout" => {
-                match bound_value(
+                let value = bound_value(
                     option_value(rest, index),
                     "--timeout",
                     TIMEOUT_FLOOR_SECONDS,
                     "second",
                     None,
                     err,
-                ) {
-                    Ok(value) => timeout_seconds = Some(value),
-                    Err(code) => return code,
-                }
+                )?;
+                timeout_seconds = Some(value);
                 index += 2;
             }
             "--max-cpu" => {
-                match bound_value(
+                let value = bound_value(
                     option_value(rest, index),
                     "--max-cpu",
                     MAX_CPU_FLOOR_SECONDS,
                     "second",
                     Some(MAX_CPU_CEILING_SECONDS),
                     err,
-                ) {
-                    Ok(value) => max_cpu_seconds = Some(value),
-                    Err(code) => return code,
-                }
+                )?;
+                max_cpu_seconds = Some(value);
                 index += 2;
             }
             "--max-memory" => {
-                match bound_value(
+                let value = bound_value(
                     option_value(rest, index),
                     "--max-memory",
                     MAX_MEMORY_FLOOR_BYTES,
                     "bytes",
                     None,
                     err,
-                ) {
-                    Ok(value) => max_memory_bytes = Some(value),
-                    Err(code) => return code,
+                )?;
+                max_memory_bytes = Some(value);
+                index += 2;
+            }
+            "--format" if allow_format => {
+                let value = string_value(option_value(rest, index), "--format", err)?;
+                let fmt_s = value.to_string_lossy().into_owned();
+                if fmt_s != "json" && fmt_s != "text" {
+                    let _ = writeln!(err, "{subcommand} needs --format json or text");
+                    return Err(2);
                 }
+                format = fmt_s;
                 index += 2;
             }
             _ => {
                 if text.starts_with('-') && text.len() > 1 {
-                    let _ = writeln!(err, "mayflybox run does not know the option {}", text);
-                    let _ = writeln!(err, "{}", USAGE);
-                    return 2;
+                    let _ = writeln!(err, "{subcommand} does not know the option {}", text);
+                    let _ = writeln!(err, "{}", usage);
+                    return Err(2);
                 }
                 command = rest[index..].to_vec();
                 break;
@@ -353,11 +314,212 @@ pub fn cli_main(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> 
     if !command.is_empty() && command[0].as_os_str() == "--" {
         command.remove(0);
     }
+    Ok(ParsedRunOptions {
+        root,
+        backend,
+        allow_env,
+        ro_binds,
+        network,
+        timeout_seconds,
+        max_cpu_seconds,
+        max_memory_bytes,
+        format,
+        command,
+    })
+}
+
+fn handle_doctor(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    if args.len() == 1 && (args[0] == "-h" || args[0] == "--help") {
+        return write_line_checked(out, err, DOCTOR_USAGE);
+    }
+    let mut root: Option<PathBuf> = None;
+    let mut format = "json".to_string();
+    let mut idx = 0;
+    while idx < args.len() {
+        let tok = args[idx].to_string_lossy();
+        match tok.as_ref() {
+            "--root" => match string_value(option_value(args, idx), "--root", err) {
+                Ok(v) => {
+                    root = Some(PathBuf::from(v));
+                    idx += 2;
+                }
+                Err(code) => return code,
+            },
+            "--format" => match string_value(option_value(args, idx), "--format", err) {
+                Ok(v) => {
+                    let s = v.to_string_lossy().into_owned();
+                    if s != "json" && s != "text" {
+                        let _ = writeln!(err, "mayflybox doctor needs --format json or text");
+                        return 2;
+                    }
+                    format = s;
+                    idx += 2;
+                }
+                Err(code) => return code,
+            },
+            other => {
+                let _ = writeln!(err, "mayflybox doctor does not know the argument {other}");
+                let _ = writeln!(err, "{DOCTOR_USAGE}");
+                return 2;
+            }
+        }
+    }
+    let report = doctor_report(root.as_deref());
+    let rendered = if format == "text" {
+        format_doctor_text(&report)
+    } else {
+        serde_json::to_string_pretty(&doctor_report_to_value(&report))
+            .unwrap_or_else(|_| "{}".to_string())
+    };
+    write_line_checked(out, err, &rendered)
+}
+
+fn handle_explain(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    if args.len() == 1 && (args[0] == "-h" || args[0] == "--help") {
+        return write_line_checked(out, err, EXPLAIN_USAGE);
+    }
+    let parsed = match parse_run_options("mayflybox explain", EXPLAIN_USAGE, args, true, err) {
+        Ok(opts) => opts,
+        Err(code) => return code,
+    };
+    let mut allow_env = parsed.allow_env;
+    if allow_env.is_empty() {
+        allow_env.push(OsString::from("PATH"));
+    }
+    let root = parsed
+        .root
+        .unwrap_or_else(|| PathBuf::from("/tmp/mayfly-runs"));
+    let cmd = if parsed.command.is_empty() {
+        vec![OsString::from("/bin/true")]
+    } else {
+        parsed.command
+    };
+    let mut spec = RunSpec::new(cmd, root);
+    spec.allow_env = allow_env;
+    spec.ro_binds = parsed.ro_binds;
+    spec.network = parsed.network;
+    spec.timeout_seconds = parsed.timeout_seconds;
+    spec.max_cpu_seconds = parsed.max_cpu_seconds;
+    spec.max_memory_bytes = parsed.max_memory_bytes;
+    let rep = explain_spec(&parsed.backend, &spec);
+    let rendered = if parsed.format == "text" {
+        format_explain_text(&rep)
+    } else {
+        serde_json::to_string_pretty(&explain_report_to_value(&rep))
+            .unwrap_or_else(|_| "{}".to_string())
+    };
+    write_line_checked(out, err, &rendered)
+}
+
+fn handle_mcp(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    if args.len() == 1 && (args[0] == "-h" || args[0] == "--help") {
+        return write_line_checked(out, err, MCP_USAGE);
+    }
+    if !args.is_empty() {
+        let _ = writeln!(err, "{MCP_USAGE}");
+        return 2;
+    }
+    let stdin = std::io::stdin();
+    let mut locked = stdin.lock();
+    if serve_stdio(&mut locked, out).is_err() {
+        let _ = writeln!(err, "mayflybox could not write its output");
+        return HARNESS_EXIT_CODE;
+    }
+    0
+}
+
+fn handle_mcp_config(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    if args.len() == 1 && (args[0] == "-h" || args[0] == "--help") {
+        return write_line_checked(out, err, MCP_CONFIG_USAGE);
+    }
+    let client = if args.len() == 2 && args[0] == "--client" {
+        args[1].to_string_lossy().into_owned()
+    } else if args.len() == 1 && !args[0].to_string_lossy().starts_with('-') {
+        args[0].to_string_lossy().into_owned()
+    } else {
+        let _ = writeln!(err, "{MCP_CONFIG_USAGE}");
+        return 2;
+    };
+    match mcp_config_json(&client) {
+        Ok(json) => write_line_checked(out, err, &json),
+        Err(msg) => {
+            let _ = writeln!(err, "{msg}");
+            2
+        }
+    }
+}
+
+/// The command line entry point. The argument list excludes the
+/// program name. Output goes to the two writers, and the return
+/// value is the process exit code.
+pub fn cli_main(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    if args.len() == 1 {
+        let sole = args[0].as_os_str();
+        if sole == "-h" || sole == "--help" {
+            return write_line_checked(out, err, USAGE);
+        }
+        if sole == "-V" || sole == "--version" {
+            return write_line_checked(
+                out,
+                err,
+                &format!("mayflybox {}", env!("CARGO_PKG_VERSION")),
+            );
+        }
+    }
+    if let Some(sub) = args.first().map(|a| a.to_string_lossy()) {
+        match sub.as_ref() {
+            "doctor" => return handle_doctor(&args[1..], out, err),
+            "explain" => return handle_explain(&args[1..], out, err),
+            "mcp" => return handle_mcp(&args[1..], out, err),
+            "mcp-config" => return handle_mcp_config(&args[1..], out, err),
+            "completions" => {
+                return match args.get(1).map(|a| a.to_string_lossy()) {
+                    Some(flag) if args.len() == 2 && (flag == "-h" || flag == "--help") => {
+                        write_line_checked(out, err, COMPLETIONS_USAGE)
+                    }
+                    Some(shell) if args.len() == 2 => match completions_script(&shell) {
+                        Some(script) => {
+                            if out
+                                .write_all(script.as_bytes())
+                                .and_then(|_| out.flush())
+                                .is_err()
+                            {
+                                let _ = writeln!(err, "mayflybox could not write its output");
+                                return HARNESS_EXIT_CODE;
+                            }
+                            0
+                        }
+                        None => {
+                            let _ = writeln!(
+                                err,
+                                "mayflybox completions needs bash, zsh, fish, or powershell"
+                            );
+                            2
+                        }
+                    },
+                    _ => {
+                        let _ = writeln!(err, "{}", COMPLETIONS_USAGE);
+                        2
+                    }
+                };
+            }
+            _ => {}
+        }
+    }
+    if args.is_empty() || args[0].as_os_str() != "run" {
+        let _ = writeln!(err, "{}", USAGE);
+        return 2;
+    }
+    let parsed = match parse_run_options("mayflybox run", USAGE, &args[1..], false, err) {
+        Ok(opts) => opts,
+        Err(code) => return code,
+    };
+    let command = parsed.command;
     if command.is_empty() {
         let _ = writeln!(err, "mayflybox run needs a command after --");
         return 2;
     }
-    let root = match root {
+    let root = match parsed.root {
         Some(root) => root,
         None => {
             let _ = writeln!(err, "mayflybox run needs a --root directory");
@@ -365,16 +527,18 @@ pub fn cli_main(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> 
             return 2;
         }
     };
+    let mut allow_env = parsed.allow_env;
     if allow_env.is_empty() {
         allow_env.push(OsString::from("PATH"));
     }
     let mut spec = RunSpec::new(command.clone(), root);
     spec.allow_env = allow_env;
-    spec.ro_binds = ro_binds;
-    spec.network = network;
-    spec.timeout_seconds = timeout_seconds;
-    spec.max_cpu_seconds = max_cpu_seconds;
-    spec.max_memory_bytes = max_memory_bytes;
+    spec.ro_binds = parsed.ro_binds;
+    spec.network = parsed.network;
+    spec.timeout_seconds = parsed.timeout_seconds;
+    spec.max_cpu_seconds = parsed.max_cpu_seconds;
+    spec.max_memory_bytes = parsed.max_memory_bytes;
+    let backend = parsed.backend;
     let report = match get_backend(&backend) {
         Ok(backend_impl) => backend_impl.run(&spec),
         Err(exc) => RunReport::early_refusal(&backend, command.clone(), exc.0),

@@ -1,0 +1,20 @@
+{
+  "name": "mayflybox",
+  "version": "0.4.0",
+  "description": "Read-only sandbox preflight inspector, root orphan auditor, and MCP server for disposable Linux namespace sandboxes.",
+  "author": {
+    "name": "david-engelmann",
+    "url": "https://github.com/david-engelmann"
+  },
+  "homepage": "https://david-engelmann.github.io/mayflybox/",
+  "repository": "https://github.com/david-engelmann/mayflybox",
+  "license": "MIT",
+  "keywords": ["sandbox", "namespace", "isolation", "linux", "mcp"],
+  "skills": "./skills/",
+  "mcpServers": {
+    "mayflybox": {
+      "command": "mayflybox",
+      "args": ["mcp"]
+    }
+  }
+}
